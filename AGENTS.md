@@ -24,7 +24,7 @@
 
 ## Hotio family
 
-caddy, qbittorrent, qflood, sabnzbd, obzorarr-docker, otpravkarr-docker, zondarr-docker, base-image and website follow Hotio's own CI, not this repo's.
+caddy, qbittorrent, qflood, sabnzbd, bazarr-scribe-adapter-docker, obzorarr-docker, otpravkarr-docker, zondarr-docker, base-image and website follow Hotio's own CI, not this repo's.
 
 - In every clone of these repos, set `git config remote.origin.pushurl no-push-allowed` and never unset it; push deliberately with `git push git@github.com-edbfi:edbfi/<repo>.git <branch>`.
 - Merging into a docker repo's channel branch publishes that channel's image, so even a pin bump is a release. PRs there come from a branch named `workflows`, the one branch `call-build` doesn't publish.
