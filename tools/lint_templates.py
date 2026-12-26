@@ -7,6 +7,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+ACTIONLINT_CONFIGS = {
+    "ci-bun-pages.yml": "actionlint.pages.yaml",
+    "ci-content-pages.yml": "actionlint.pages.yaml",
+    "ci-homebrew.yml": "actionlint.homebrew.yaml",
+}
+
 
 def main() -> int:
     tool, *filenames = sys.argv[1:]
@@ -24,11 +30,9 @@ def main() -> int:
             _ = shutil.copyfile(source, target)
             command = [tool]
             if tool == "actionlint":
-                if source.name in {"ci-bun-pages.yml", "ci-content-pages.yml"}:
+                if config_name := ACTIONLINT_CONFIGS.get(source.name):
                     config = github / "actionlint.yaml"
-                    _ = shutil.copyfile(
-                        root / "templates/actionlint.pages.yaml", config
-                    )
+                    _ = shutil.copyfile(root / "templates" / config_name, config)
                     command += ["-config-file", str(config)]
                 command.append(".github/workflows/ci.yml")
             elif tool == "zizmor":
