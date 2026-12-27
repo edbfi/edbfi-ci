@@ -40,7 +40,7 @@ repos:
       - id: actionlint
         alias: actionlint-templates
         name: Lint workflow templates
-        entry: python3 tools/lint_templates.py actionlint
+        entry: uv run --locked python tools/lint_templates.py actionlint
         files: ^templates/(ci-.*|pr-policy|dependabot-auto-merge|biome-migrate|pullfrog|immortality)\.yml$
         types: [file]
 
@@ -51,7 +51,7 @@ repos:
       - id: zizmor
         alias: zizmor-templates
         name: Audit workflow and Dependabot templates
-        entry: python3 tools/lint_templates.py zizmor
+        entry: uv run --locked python tools/lint_templates.py zizmor
         args: []
         files: ^templates/.*\.yml$
         types: [file]
@@ -66,23 +66,20 @@ repos:
         files: ^(pyproject\.toml|uv\.lock)$
       - id: basedpyright-config
         name: Guard basedpyright configuration
-        entry: python3 tools/check_basedpyright_config.py
-        language: python
-        language_version: "3.14"
+        entry: uv run --locked python tools/check_basedpyright_config.py
+        language: system
         pass_filenames: false
         always_run: true
       - id: basedpyright
         name: Type-check all Python
-        entry: uvx basedpyright@latest
+        entry: uv run --locked basedpyright
         language: system
         pass_filenames: false
         always_run: true
       - id: privileged-jobs
         name: Check privileged workflow jobs
-        entry: python3 hooks/edbfi_hooks/privileged_jobs.py
-        language: python
-        language_version: "3.14"
-        additional_dependencies: [PyYAML]
+        entry: uv run --locked python hooks/edbfi_hooks/privileged_jobs.py
+        language: system
         files: ^(\.github/workflows/[^/]+|templates/(ci-.*|pr-policy|dependabot-auto-merge|biome-migrate|pullfrog|immortality))\.ya?ml$
       - id: validate-hook-templates
         name: Validate hook templates
@@ -91,10 +88,8 @@ repos:
         files: ^templates/pre-commit/[^/]+/\.pre-commit-config\.yaml$
       - id: privileged-jobs-tests
         name: privileged-jobs tests
-        entry: python3 -m unittest discover -s hooks -p test_*.py
-        language: python
-        language_version: "3.14"
-        additional_dependencies: [PyYAML]
+        entry: uv run --locked python -m unittest discover -s hooks -p test_*.py
+        language: system
         pass_filenames: false
         files: ^(hooks/|templates/|pyproject\.toml|\.pre-commit-hooks\.yaml)
       - id: check-peers-tests
@@ -110,9 +105,7 @@ repos:
         files: ^templates/.*\.sh$
       - id: tooling-tests
         name: tooling guard tests
-        entry: python3 -m unittest discover -s tools -t .
-        language: python
-        language_version: "3.14"
-        additional_dependencies: [PyYAML]
+        entry: uv run --locked python -m unittest discover -s tools -t .
+        language: system
         pass_filenames: false
         files: ^(tools/|templates/|\.github/workflows/|\.github/dependabot\.yml|\.prekignore|pyproject\.toml)

@@ -3,6 +3,7 @@
 The GitHub-side setup, which no file in a repo records. Order matters.
 
 1. Copy the matching `ci-*.yml`, `pr-policy.yml`, `dependabot.*.yml` and `pre-commit/<stack>/` config from `templates/`, adapted to the repo. Copy `actionlint.pages.yaml` for Pages or `actionlint.homebrew.yaml` for Homebrew to `.github/actionlint.yaml`. Biome repos also take `biome-migrate.yml` and repos with a scheduled workflow `immortality.yml`. Repos that publish releases also take `release-virustotal.sh` as `scripts/release-virustotal.sh`. CI calls repo-local commands, so every check also runs locally.
+   Pick distinct off-hour minutes for weekly CI, monthly keepalive and each Dependabot schedule across the account.
 2. Merge it, so `ci-ok` and `pr-policy` have run: GitHub offers only checks that ran in the last 7 days.
 3. Apply the settings and ruleset below.
 4. Only then add `dependabot-auto-merge.yml`, and grant a Bun repo `edbfi-bun-maintenance`: both enable auto-merge, which merges at once without the ruleset.
@@ -41,4 +42,4 @@ Hotio family: repo-patches' `PERSONAL_TOKEN` is `edbfi-hotio-mirror-sync`; base-
 
 ## Pullfrog
 
-Copy `pullfrog.yml`. The Claude subscription lives at Pullfrog account scope, never in Actions secrets. Apply the review prompt with `pullfrog config set prompts.review --file templates/pullfrog-review.txt --repo <owner/repo>`, and [the settings](templates/pullfrog-settings.json) in the Pullfrog console, which has the only switches for bot PRs and base branches. `python3 tools/sync_pullfrog.py --check <checkout>…` reports drift in existing copies.
+Copy `pullfrog.yml`. The Claude subscription lives at Pullfrog account scope, never in Actions secrets. Apply the review prompt with `pullfrog config set prompts.review --file templates/pullfrog-review.txt --repo <owner/repo>`, and [the settings](templates/pullfrog-settings.json) in the Pullfrog console, which has the only switches for bot PRs and base branches. `uv run --locked python tools/sync_pullfrog.py --check <checkout>…` reports drift in existing copies.

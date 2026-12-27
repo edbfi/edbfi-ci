@@ -7,7 +7,7 @@ from typing import override
 from .check_basedpyright_config import check
 
 CONFIG = """[tool.basedpyright]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 typeCheckingMode = "recommended"
 include = ["hooks", "tools"]
 """
@@ -29,6 +29,13 @@ class BasedpyrightConfigTest(unittest.TestCase):
     def test_valid_config(self) -> None:
         self.assertEqual(check(self.root), [])
 
+    def test_new_python_sources_must_be_covered(self) -> None:
+        paths = (Path("hooks/check.py"), Path("job.py"), Path("other/api.pyi"))
+        self.assertEqual(
+            check(self.root, paths),
+            [f"{path}: outside basedpyright include directories" for path in paths[1:]],
+        )
+
     def test_global_overrides_fail_even_if_they_enable_diagnostics(self) -> None:
         for setting in (
             "failOnWarnings = true",
@@ -46,7 +53,7 @@ class BasedpyrightConfigTest(unittest.TestCase):
 
     def test_required_values_and_paths(self) -> None:
         for old, new in (
-            ('"3.14"', '"3.13"'),
+            ('"3.15"', '"3.13"'),
             ('"recommended"', '"basic"'),
             ('["hooks", "tools"]', '["hooks"]'),
             ('["hooks", "tools"]', '["hooks", "tools", "../outside"]'),
