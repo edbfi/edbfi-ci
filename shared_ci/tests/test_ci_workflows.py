@@ -257,6 +257,30 @@ class CIWorkflowTest(unittest.TestCase):
 
 
 class PagesTest(ScriptTest):
+    def test_deploy_uses_the_smoke_attempt(self) -> None:
+        for name in ("ci-bun-pages.yml", "ci-content-pages.yml"):
+            with self.subTest(template=name):
+                jobs = mapping(load(WORKFLOWS / name)["jobs"])
+                smoke = mapping(jobs["smoke"])
+                gate = mapping(jobs["ci-ok"])
+                (upload,) = (
+                    mapping(step["with"]) for step in steps(name, "smoke")
+                    if str(step.get("uses", "")).startswith("actions/upload-pages-artifact@")
+                )
+                (deploy,) = (
+                    mapping(step["with"]) for step in steps(name, "deploy")
+                    if str(step.get("uses", "")).startswith("actions/deploy-pages@")
+                )
+                self.assertEqual(upload["name"], "github-pages-${{ github.run_attempt }}")
+                self.assertEqual(mapping(smoke["outputs"])["pages_artifact"], upload["name"])
+                self.assertEqual(
+                    mapping(gate["outputs"])["pages_artifact"],
+                    "${{ needs.smoke.outputs.pages_artifact }}",
+                )
+                self.assertEqual(
+                    deploy["artifact_name"], "${{ needs.ci-ok.outputs.pages_artifact }}"
+                )
+
     def test_pages_tip_check(self) -> None:
         self.env["GITHUB_SHA"] = "current"
         for tip, status, expected in (
