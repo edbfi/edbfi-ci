@@ -43,7 +43,13 @@ class HookConsumerTest(unittest.TestCase):
         )
         EnvBuilder().create(venv)
         before = set(venv.rglob("*"))
+        config = root / "uv.toml"
+        _ = config.write_text('required-version = "==0.0.1"\n')
         env.update(
+            UV_CONFIG_FILE=str(config),
+            UV_NO_SOURCES="1",
+            UV_LOCKED="1",
+            UV_MANAGED_PYTHON="1",
             UV_NO_PROJECT="1",
             UV_NO_GROUP="hook",
             UV_ENV_FILE=str(consumer / "missing.env"),

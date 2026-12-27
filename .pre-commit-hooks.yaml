@@ -1,12 +1,16 @@
 - id: privileged-jobs
   name: Check privileged workflow jobs
   entry: >-
-    uv run --no-config --no-env-file --frozen --only-group hook --python 3.15
+    uv run --no-config --config-file "{hook_repo}/shared_ci/hooks/hook-uv.toml"
+    --no-env-file --only-group hook --python 3.15
     --isolated --project "{hook_repo}" --directory .
     python -I "{hook_repo}/shared_ci/hooks/edbfi_hooks/privileged_jobs.py"
   language: system
   minimum_prek_version: "0.5.0"
   env:
+    # CLI --frozen conflicts with an inherited UV_NO_SOURCES, even when it is 0.
+    UV_FROZEN: "1"
+    UV_LOCKED: "0"
     UV_MANAGED_PYTHON: "0"
     UV_NO_MANAGED_PYTHON: "0"
     UV_PYTHON_PREFERENCE: only-managed

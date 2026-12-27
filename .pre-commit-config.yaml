@@ -89,6 +89,12 @@ repos:
         entry: prek validate-config
         language: system
         files: ^shared_ci/templates/pre-commit/[^/]+/\.pre-commit-config\.yaml$
+      - id: privileged-jobs-tests
+        name: Published hook compatibility
+        entry: uv run --isolated --locked --no-dev --python 3.14 python -m unittest shared_ci.tests.test_privileged_jobs
+        language: system
+        pass_filenames: false
+        files: ^(shared_ci/(hooks|tests)/|pyproject\.toml|uv\.lock|\.pre-commit-hooks\.yaml)
       - id: shared-ci-tests
         name: Shared CI tests
         entry: uv run --locked python -m unittest discover -s shared_ci/tests -t .
