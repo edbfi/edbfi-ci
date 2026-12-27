@@ -3,6 +3,7 @@
 
 import io
 import re
+import subprocess
 import sys
 import tokenize
 import tomllib
@@ -38,7 +39,7 @@ def check_source(path: Path) -> list[str]:
     return problems
 
 
-def check(root: Path) -> list[str]:
+def check(root: Path, sources: tuple[Path, ...] = ()) -> list[str]:
     try:
         data = cast(
             dict[str, object], tomllib.loads((root / "pyproject.toml").read_text())
@@ -57,7 +58,7 @@ def check(root: Path) -> list[str]:
         for key in sorted(table.keys() - ALLOWED_KEYS)
     ]
     for key, expected in (
-        ("pythonVersion", "3.14"),
+        ("pythonVersion", "3.15"),
         ("typeCheckingMode", "recommended"),
     ):
         if table.get(key) != expected:
@@ -81,8 +82,14 @@ def check(root: Path) -> list[str]:
     for name in ("pyrightconfig.json", ".basedpyright"):
         if (root / name).exists():
             problems.append(f"{name}: alternate configs and baselines are forbidden")
+    for source in sources:
+        if not any(source.is_relative_to(name) for name in roots):
+            problems.append(f"{source}: outside basedpyright include directories")
     paths = {
-        path for name in roots | REQUIRED_ROOTS for path in (root / name).rglob("*.py")
+        path
+        for name in roots | REQUIRED_ROOTS
+        for path in (root / name).rglob("*")
+        if path.suffix in {".py", ".pyi"}
     }
     for path in sorted(paths):
         problems.extend(check_source(path))
@@ -90,7 +97,11 @@ def check(root: Path) -> list[str]:
 
 
 def main() -> int:
-    problems = check(Path(__file__).resolve().parents[1])
+    root = Path(__file__).resolve().parents[1]
+    files = subprocess.check_output(
+        ["git", "ls-files", "-z", "--", "*.py", "*.pyi"], cwd=root
+    )
+    problems = check(root, tuple(Path(p.decode()) for p in files.split(b"\0") if p))
     for problem in problems:
         print(problem, file=sys.stderr)
     return int(bool(problems))

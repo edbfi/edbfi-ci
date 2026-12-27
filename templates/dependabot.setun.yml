@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copy as .github/dependabot.yml; match directories to the CI audit matrices.
+# Stagger weekly updates across repositories and give each entry its own time.
 version: 2
 updates:
   - package-ecosystem: github-actions

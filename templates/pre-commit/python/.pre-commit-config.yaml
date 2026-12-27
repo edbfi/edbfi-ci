@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Python repos need ruff, basedpyright and pytest in the locked dev dependencies.
 # Copy to the repo root; preserve existing project hooks. Keep this filename: Dependabot's
 # pre-commit updater can't read prek.toml. CI runs prek run --all-files --hook-stage manual.
 default_install_hook_types: [pre-commit, commit-msg]
@@ -60,12 +61,12 @@ repos:
         always_run: true
       - id: ruff
         name: Ruff checks
-        entry: uvx ruff check
+        entry: uv run --locked ruff check
         language: system
         types: [python]
       - id: basedpyright
         name: Python types
-        entry: uvx basedpyright@latest
+        entry: uv run --locked basedpyright
         language: system
         pass_filenames: false
         always_run: true
