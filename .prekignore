@@ -1,2 +1,2 @@
 # Hook templates are copied into other repos, not run here.
-/templates/pre-commit/
+/shared_ci/templates/pre-commit/

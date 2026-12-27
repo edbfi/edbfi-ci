@@ -8,7 +8,7 @@
 - No reports in the repo: evidence, deviations and "Owner actions" go in the PR body.
 - Never write secret values. Don't change GitHub settings, secrets or other repos, publish anything or contact upstream projects, unless the task says so.
 - Conventional Commits with a DCO sign-off (`git commit -s`), on a branch, through a PR. New source files carry the `AGPL-3.0-or-later` SPDX line.
-- Privileged workflow jobs (holding a secret, or PR-reachable with write access) follow [privileged_jobs.py](hooks/edbfi_hooks/privileged_jobs.py)'s rules; the hook checks only part of them.
+- Privileged workflow jobs (holding a secret, or PR-reachable with write access) follow [privileged_jobs.py](shared_ci/hooks/edbfi_hooks/privileged_jobs.py)'s rules; the hook checks only part of them.
 
 ## Pull requests
 

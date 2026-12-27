@@ -28,9 +28,10 @@ Every public edbfi repo with a `ci.yml` and `pr-policy.yml`; repo-patches only f
 
 ## Layout
 
-- `templates/`: each file's header says where to copy it; [SETUP.md](SETUP.md) covers a new repo.
-- `hooks/` and [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml): `privileged-jobs` and `check-peers`. Cut a `vX.Y.Z` tag only when these change; consumers pin the tag's frozen SHA and Dependabot moves it.
-- `tools/`: template lints and tests, `sync_pullfrog.py`, and `bun_maintenance.py`, run daily by `bun-maintenance.yml`: Bun runtime-bump and audit-fix PRs, which Dependabot can't open (dependabot-core#4830; no Bun security updates).
+- [`shared_ci/templates/`](shared_ci/templates) groups templates by purpose. [SETUP.md](SETUP.md) covers a new repo.
+- [`shared_ci/hooks/`](shared_ci/hooks) and [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml) provide `privileged-jobs` and `check-peers`. Cut a `vX.Y.Z` tag only when these change. Consumers pin the tag's frozen SHA and Dependabot moves it.
+- [`shared_ci/maintenance/`](shared_ci/maintenance) holds Pullfrog sync and daily Bun maintenance. Dependabot can't open Bun runtime-bump or audit-fix PRs (dependabot-core#4830, no Bun security updates).
+- [`checks/`](checks) guards this repo's typing configuration and lints templates.
 
 ## Local checks
 

@@ -4,12 +4,12 @@ import unittest
 from pathlib import Path
 from typing import override
 
-from .check_basedpyright_config import check
+from checks.basedpyright_config import check
 
 CONFIG = """[tool.basedpyright]
 pythonVersion = "3.15"
 typeCheckingMode = "recommended"
-include = ["hooks", "tools"]
+include = ["shared_ci", "checks"]
 """
 
 
@@ -19,8 +19,8 @@ class BasedpyrightConfigTest(unittest.TestCase):
     @override
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        (self.root / "hooks").mkdir()
-        (self.root / "tools").mkdir()
+        (self.root / "shared_ci").mkdir()
+        (self.root / "checks").mkdir()
         self.write("pyproject.toml", CONFIG)
 
     def write(self, name: str, text: str) -> None:
@@ -30,7 +30,7 @@ class BasedpyrightConfigTest(unittest.TestCase):
         self.assertEqual(check(self.root), [])
 
     def test_new_python_sources_must_be_covered(self) -> None:
-        paths = (Path("hooks/check.py"), Path("job.py"), Path("other/api.pyi"))
+        paths = (Path("shared_ci/check.py"), Path("job.py"), Path("other/api.pyi"))
         self.assertEqual(
             check(self.root, paths),
             [f"{path}: outside basedpyright include directories" for path in paths[1:]],
@@ -40,7 +40,7 @@ class BasedpyrightConfigTest(unittest.TestCase):
         for setting in (
             "failOnWarnings = true",
             "reportAny = false",
-            'exclude = ["tools"]',
+            'exclude = ["checks"]',
             'baselineFile = "baseline.json"',
             "executionEnvironments = []",
             'extends = "other.toml"',
@@ -55,9 +55,10 @@ class BasedpyrightConfigTest(unittest.TestCase):
         for old, new in (
             ('"3.15"', '"3.13"'),
             ('"recommended"', '"basic"'),
-            ('["hooks", "tools"]', '["hooks"]'),
-            ('["hooks", "tools"]', '["hooks", "tools", "../outside"]'),
-            ('["hooks", "tools"]', '["hooks", "tools", 42]'),
+            ('["shared_ci", "checks"]', '["shared_ci"]'),
+            ('["shared_ci", "checks"]', '["checks"]'),
+            ('["shared_ci", "checks"]', '["shared_ci", "checks", "../outside"]'),
+            ('["shared_ci", "checks"]', '["shared_ci", "checks", 42]'),
         ):
             with self.subTest(new=new):
                 self.write("pyproject.toml", CONFIG.replace(old, new))
@@ -85,21 +86,21 @@ class BasedpyrightConfigTest(unittest.TestCase):
             "x = 1  # pyright: ignore[reportAny]\n",
         ):
             with self.subTest(text=text):
-                self.write("hooks/example.py", text)
+                self.write("shared_ci/example.py", text)
                 self.assertTrue(check(self.root))
         self.write(
-            "hooks/example.py",
+            "shared_ci/example.py",
             "x = f()  # pyright: ignore[reportAny] -- untyped library\n",
         )
         self.assertEqual(check(self.root), [])
 
     def test_pragma_text_in_strings_is_not_a_suppression(self) -> None:
-        self.write("hooks/example.py", 'text = """\n# pyright: basic\n"""\n')
+        self.write("shared_ci/example.py", 'text = """\n# pyright: basic\n"""\n')
         self.assertEqual(check(self.root), [])
 
     def test_extra_include_directory_is_scanned(self) -> None:
         (self.root / "extra").mkdir()
-        self.write("pyproject.toml", CONFIG.replace('"tools"]', '"tools", "extra"]'))
+        self.write("pyproject.toml", CONFIG.replace('"checks"]', '"checks", "extra"]'))
         self.write("extra/example.py", "# pyright: basic\n")
         self.assertTrue(check(self.root))
 

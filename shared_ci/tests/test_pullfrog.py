@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import override
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE = (ROOT / "templates/pullfrog.yml").read_text()
-SCRIPT = ROOT / "tools/sync_pullfrog.py"
+TEMPLATE = (ROOT / "templates/workflows/pullfrog.yml").read_text()
+SCRIPT = ROOT / "maintenance/pullfrog.py"
 OLD = "pullfrog/pullfrog@" + "1" * 40 + " # v0.1.9"
 MAJOR = int(TEMPLATE.split("pullfrog/pullfrog@")[1].split(" # v")[1].split(".")[0])
 NEW = "pullfrog/pullfrog@" + "2" * 40 + f" # v{MAJOR + 1}.0.0"

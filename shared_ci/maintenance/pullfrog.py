@@ -53,7 +53,7 @@ def main() -> int:
     _ = parser.add_argument("checkouts", nargs="+", type=Path)
     _ = parser.add_argument("--check", action="store_true")
     args = parser.parse_args(namespace=Args())
-    source = Path(__file__).resolve().parents[1] / "templates/pullfrog.yml"
+    source = Path(__file__).resolve().parents[1] / "templates/workflows/pullfrog.yml"
     template = source.read_text(encoding="utf-8")
     drift = False
     for checkout in args.checkouts:
