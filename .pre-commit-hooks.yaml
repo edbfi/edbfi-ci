@@ -8,6 +8,9 @@
   language: system
   minimum_prek_version: "0.5.0"
   env:
+    # uv can reuse an active environment's base interpreter even with only-managed.
+    VIRTUAL_ENV: ""
+    CONDA_PREFIX: ""
     # CLI --frozen conflicts with an inherited UV_NO_SOURCES, even when it is 0.
     UV_FROZEN: "1"
     UV_LOCKED: "0"
