@@ -43,7 +43,7 @@ repos:
       - id: actionlint
         alias: actionlint-templates
         name: Lint workflow templates
-        # --managed-python conflicts with an inherited UV_PYTHON_PREFERENCE.
+        # Keep active interpreters out and avoid --managed-python conflicts with inherited preferences.
         env: &managed-python
           VIRTUAL_ENV: ""
           CONDA_PREFIX: ""
