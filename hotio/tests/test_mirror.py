@@ -139,6 +139,50 @@ class PinTests(MirrorFixture):
 
 
 class BaseImageTests(MirrorFixture):
+    def test_update_branch_selection(self) -> None:
+        _, failed = self.sync("base-image:workflows")
+        self.assertFalse(failed)
+        data = show(self.dest, "workflows", base_image.UPDATE)
+        step = cast(
+            dict[str, str | dict[str, str]],
+            yaml.load(data, Loader=yaml.BaseLoader)["jobs"]["get-branches"]["steps"][0],
+        )
+        env, script = step["env"], step["run"]
+        assert isinstance(env, dict) and isinstance(script, str)
+        self.assertEqual(env["HOTIO_RELEASE_ONLY"], "${{ vars.HOTIO_RELEASE_ONLY }}")
+        channels = ["nightly", "release", "pr", "release-old"]
+        branches = [*channels, "workflows"]
+        output = self.root / "output"
+        for mode, names, expected, error in (
+            (None, branches, channels, ""),
+            ("", branches, channels, ""),
+            ("false", branches, channels, ""),
+            ("true", branches, ["release"], ""),
+            ("TRUE", branches, [], "HOTIO_RELEASE_ONLY"),
+            ("true", ["nightly", "release-old"], [], "No branches selected"),
+            ("", ["workflows"], [], "No branches selected"),
+        ):
+            with self.subTest(mode=mode, names=names):
+                output.unlink(missing_ok=True)
+                variables = {"PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(output)}
+                if mode is not None:
+                    variables["HOTIO_RELEASE_ONLY"] = mode
+                result = subprocess.run(
+                    ["bash", "-e", "-c", "curl() { cat; }\n" + script],
+                    env=variables,
+                    input=json.dumps([{"name": name} for name in names]),
+                    text=True,
+                    capture_output=True,
+                )
+                if error:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(error, result.stderr)
+                    self.assertFalse(output.exists())
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    matrix = json.dumps(expected, separators=(",", ":"))
+                    self.assertEqual(output.read_text(), f"branches={matrix}\n")
+
     def test_each_branch_is_hotio_head_plus_one_bot_commit(self) -> None:
         with mock.patch.dict(os.environ, GITHUB_SHA="a" * 40):
             results, failed = self.sync(

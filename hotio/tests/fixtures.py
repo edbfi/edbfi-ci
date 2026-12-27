@@ -62,6 +62,20 @@ UPDATE_ON_CALL = b"""name: update-on-call
 on:
   workflow_call:
 jobs:
+  get-branches:
+    runs-on: ubuntu-latest
+    outputs:
+      branches: ${{ steps.branches.outputs.branches }}
+    steps:
+      - name: Get all branches for the repository
+        id: branches
+        env:
+          REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          branches=$(curl -fsSL --header "Authorization: Bearer ${GITHUB_TOKEN}" "https://api.github.com/repos/${REPOSITORY}/branches" | jq -re '.[] | select(.name!="workflows") | [.name] | @csv' | paste -sd, -)
+          echo "branches=[${branches}]" >> "$GITHUB_OUTPUT"
+
   update:
     steps:
       - name: Update meta.json

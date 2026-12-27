@@ -65,6 +65,27 @@ WORKFLOWS_EDITS = (
         VERSION,
         CHECK_PINS + b" < meta.json > /dev/null\n" + VERSION,
     ),
+    (
+        UPDATE,
+        b"""          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          branches=$(curl -fsSL --header "Authorization: Bearer ${GITHUB_TOKEN}" "https://api.github.com/repos/${REPOSITORY}/branches" | jq -re '.[] | select(.name!="workflows") | [.name] | @csv' | paste -sd, -)
+          echo "branches=[${branches}]" >> "$GITHUB_OUTPUT"
+""",
+        b"""          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOTIO_RELEASE_ONLY: ${{ vars.HOTIO_RELEASE_ONLY }}
+        run: |
+          response=$(curl -fsSL --header "Authorization: Bearer ${GITHUB_TOKEN}" "https://api.github.com/repos/${REPOSITORY}/branches")
+          branches=$(jq -ce '
+            (env.HOTIO_RELEASE_ONLY // "") as $mode
+            | if $mode == "" or $mode == "false" then map(.name | select(. != "workflows"))
+              elif $mode == "true" then map(.name | select(. == "release"))
+              else error("HOTIO_RELEASE_ONLY must be true, false or empty") end
+            | if length == 0 then error("No branches selected for update") else . end
+          ' <<< "$response")
+          echo "branches=$branches" >> "$GITHUB_OUTPUT"
+""",
+    ),
     # Stage metadata in memory so Hotio can still refresh packages against
     # the last good pins if a lookup fails.
     (

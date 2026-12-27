@@ -17,6 +17,8 @@ In `edbfi-ci`, `sync-hotio.yml` mirrors [hotio/base](https://github.com/hotio/ba
 
 On its hourly schedule, `call-update.yml` checks app versions, [base tags](https://web.edb.fi/containers/base-image-tags.json) and packages. A bot push triggers `call-build.yml`, which builds both architectures, runs enabled smoke tests and publishes channel tags to GHCR.
 
+Set the caller repository variable `HOTIO_RELEASE_ONLY` to `true` to limit update discovery to the existing `release` branch. Unset, empty or `false` keeps all branches except `workflows`. Builds are unchanged.
+
 ## Mirror maintenance
 
 Every six hours, `watch-hotio.yml` checks for upstream and local changes, ignoring bot-only updates. Each sync builds one edbfi commit on Hotio’s head, skips identical trees and uses a lease to avoid overwriting concurrent bot updates. Changed upstream text stops the affected adaptation.
