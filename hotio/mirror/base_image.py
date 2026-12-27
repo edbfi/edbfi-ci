@@ -111,7 +111,7 @@ IMAGE_EDITS = (
     (
         INIT_SETUP,
         b"Documentation: https://hotio.dev${app_uri}",
-        b"Documentation: https://web.edb.fi${app_uri}",
+        b"Documentation: https://web.edb.fi${app_uri%-docker}",
     ),
     (
         INIT_SETUP,

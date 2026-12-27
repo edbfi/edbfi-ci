@@ -89,7 +89,7 @@ class WorkflowTest(unittest.TestCase):
                 f"pins differ: pullfrog/pullfrog {version} (template v1.2.3)", output
             )
 
-    def test_headers_are_drift_even_with_newer_pin(self) -> None:
+    def test_local_license_is_preserved_but_stale_source_is_drift(self) -> None:
         self.blobs["frog"] = (
             PULLFROG.replace("or-later", "only")
             .replace("canonical", "old")
@@ -97,7 +97,7 @@ class WorkflowTest(unittest.TestCase):
         )
         output = self.run_check(1)
         self.assertIn("pins differ: pullfrog/pullfrog v2", output)
-        self.assertIn("structure differs (SPDX-License-Identifier, Source)", output)
+        self.assertIn("structure differs (Source)", output)
 
     def test_unpinned_action_is_drift(self) -> None:
         self.blobs["frog"] = PULLFROG.replace(PIN, "main")

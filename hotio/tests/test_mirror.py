@@ -248,7 +248,7 @@ class BaseImageTests(MirrorFixture):
         self.assertIn(
             b'$(figlet "edbfi")\n'
             + b"Upstream:      https://hotio.dev/donate\n"
-            + b"Documentation: https://web.edb.fi${app_uri}\n"
+            + b"Documentation: https://web.edb.fi${app_uri%-docker}\n"
             + b"Support:       https://github.com/edbfi/$(jq -r '.app' <<< \"${IMAGE_STATS}\")/issues\n"
             + b"Image:         ${image}\n",
             init,

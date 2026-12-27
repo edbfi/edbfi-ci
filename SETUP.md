@@ -43,7 +43,7 @@ Fine-grained PATs, each granted the repos that use it:
 
 Restrict the `hotio-sync` environment to deployments from the `main` branch only. The mirror token needs no access to `edbfi-ci`. Keep the separate `edbfi-hotio-container-sync` token as `PERSONAL_TOKEN` in the base and Docker repos.
 
-Before handing over, run **Sync Hotio mirrors** on `main` with `dry_run` checked. Disable the previous writer and drain its active runs. With `HOTIO_SYNC_ENABLED` unset, verify the deployed Pullfrog copies still match [the mirror input](hotio/pullfrog.yml). Run **Watch Hotio** manually and repeat the preview. Explain every selected branch before enabling publication.
+Preview changes with **Sync Hotio mirrors** on `main`, keeping `dry_run` checked. Run **Watch Hotio** manually with publication paused to verify branch selection. Both mirrors use the [shared Pullfrog workflow](shared_ci/templates/workflows/pullfrog.yml).
 
 Set the repository variable `HOTIO_SYNC_ENABLED` to `true` for scheduled watches, dispatch and publication. To pause, clear it and drain active syncs before restoring another writer. See the [Hotio guide](hotio/README.md) for branch selection.
 

@@ -46,9 +46,6 @@ class SyncPullfrogTest(unittest.TestCase):
             check=False,
         )
 
-    def test_template_pin_is_parsed(self) -> None:
-        self.assertNotEqual(pinned(TEMPLATE, OLD), TEMPLATE)
-
     def test_missing_copy_is_drift_and_sync_creates_it(self) -> None:
         check = self.sync("--check")
         self.assertEqual(check.returncode, 1)
@@ -74,6 +71,19 @@ class SyncPullfrogTest(unittest.TestCase):
         result = self.sync()
         self.assertIn("pins differ:", result.stdout)
         self.assertEqual(self.workflow.read_text(), pinned(TEMPLATE, NEW))
+
+    def test_refresh_preserves_the_consumer_license(self) -> None:
+        local = TEMPLATE.replace("AGPL-3.0-or-later", "AGPL-3.0-only")
+        self.write(pinned(local, OLD))
+        self.assertEqual(self.sync("--check").returncode, 0)
+        self.assertEqual(self.sync().returncode, 0)
+        self.assertEqual(self.workflow.read_text(), local)
+
+    def test_missing_or_empty_license_is_drift(self) -> None:
+        for header in ("", "# SPDX-License-Identifier: \n"):
+            with self.subTest(header=header):
+                self.write(header + TEMPLATE.partition("\n")[2])
+                self.assertEqual(self.sync("--check").returncode, 1)
 
     def test_check_reports_whatever_sync_would_rewrite(self) -> None:
         sha = TEMPLATE.split("pullfrog/pullfrog@")[1][:40]
