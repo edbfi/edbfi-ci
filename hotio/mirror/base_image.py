@@ -14,15 +14,19 @@ INIT_SETUP = "root/etc/s6-overlay/s6-rc.d/init-setup/run"
 BUILD = ".github/workflows/build-on-call.yml"
 UPDATE = ".github/workflows/update-on-call.yml"
 
-# Base images have neither version key. A declared lookup needs a usable pin.
-CHECK_PIN = rb"""          jq -e '
-            def check_pin($key):
-              if has($key) or has($key + "__command") then
-                (.[$key] | strings | gsub("^[[:space:]]+|[[:space:]]+$"; "")
-                 | select(length > 0 and . != "null" and (endswith("-null") | not)))
-                // error("Invalid \($key) in meta.json")
-              else true end;
-"""
+# Base images have no app version. Validate declared pins and all lookup
+# results, including compound versions such as qFlood's two-part version.
+CHECK_PINS = rb"""          jq -e '
+            def pins:
+              (keys[] | select(endswith("__command")) | rtrimstr("__command")),
+              (keys[] | select(. == "version" or . == "upstream_tag_sha"));
+            reduce pins as $key (.;
+              if .[$key] | strings | test("^[^[:space:]]+$") then .
+              else error("Missing \($key) in meta.json") end
+              | if .[$key] | test("(^|[-_/])null($|[-_/])|-$") then
+                  error("Invalid \($key) in meta.json")
+                else . end)
+          '"""
 VERSION = b"          VERSION=$(jq -r '.version // empty' < meta.json)\n"
 
 # (path, Hotio's text, edbfi's text). Every occurrence is replaced and at least
@@ -54,30 +58,15 @@ WORKFLOWS_EDITS = (
             JSON_FILE="docs/containers/${IMAGE}-tags.json"''',
         b'''            IMAGE=${IMAGE%-docker}
             WEB_FILE="docs/containers/${IMAGE}.md"
-            JSON_FILE="docs/containers/${IMAGE}-tags.json"
-            [[ -f "$WEB_FILE" ]] || exit 0''',
+            JSON_FILE="docs/containers/${IMAGE}-tags.json"''',
     ),
     (
         BUILD,
         VERSION,
-        CHECK_PIN + b"""            check_pin("version")
-          ' < meta.json > /dev/null
-""" + VERSION,
+        CHECK_PINS + b" < meta.json > /dev/null\n" + VERSION,
     ),
-    # Keep a failed lookup local to its branch. Only install a complete update,
-    # and gate both later steps on the outcome before continue-on-error.
-    (
-        UPDATE,
-        b"""      - name: Update meta.json
-        continue-on-error: true
-        shell: bash -eo pipefail {0}
-""",
-        b"""      - name: Update meta.json
-        id: meta
-        continue-on-error: true
-        shell: bash -eo pipefail {0}
-""",
-    ),
+    # Stage metadata in memory so Hotio can still refresh packages against
+    # the last good pins if a lookup fails.
     (
         UPDATE,
         b"""          while read -r line; do
@@ -100,20 +89,9 @@ WORKFLOWS_EDITS = (
             json=$(jq --sort-keys --arg key "$key" --arg value "$value" '.[$key] = $value' <<< "$json")
             echo "Result: [${key}] [${value}]"
           done <<< "$commands"
-""" + CHECK_PIN + b"""            check_pin("version") and check_pin("upstream_tag_sha")
-          ' <<< "$json" > /dev/null
+""" + CHECK_PINS + b""" <<< "$json" > /dev/null
           printf '%s\\n' "$json" > meta.json
 """,
-    ),
-    (
-        UPDATE,
-        b"        if: (!endsWith(matrix.branches, 'pr'))\n",
-        b"        if: steps.meta.outcome == 'success' && !endsWith(matrix.branches, 'pr')\n",
-    ),
-    (
-        UPDATE,
-        b"      - name: Commit changes\n        env:\n",
-        b"      - name: Commit changes\n        if: steps.meta.outcome == 'success'\n        env:\n",
     ),
     (
         ".github/workflows/maintenance.yml",

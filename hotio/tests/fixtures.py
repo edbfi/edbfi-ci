@@ -77,15 +77,6 @@ jobs:
             jq --sort-keys --arg key "$key" --arg value "$value" '.[$key] = $value' <<< "${json}" > meta.json
             echo "Result: [${key}] [${value}]"
           done < <(jq -r 'to_entries[] | [(.key),.value] | join("=")' < meta.json | grep '__command')
-
-      - name: Update packages.txt
-        continue-on-error: true
-        if: (!endsWith(matrix.branches, 'pr'))
-        run: touch packages.txt
-      - name: Commit changes
-        env:
-          BRANCH: ${{ matrix.branches }}
-        run: git add meta.json packages.txt
 """
 MAINTENANCE = b"""name: maintenance
 jobs:

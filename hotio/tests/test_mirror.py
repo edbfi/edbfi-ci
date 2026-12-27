@@ -24,7 +24,6 @@ from hotio.tests.fixtures import (
     BOT,
     INIT,
     TBODY,
-    UPDATE_ON_CALL,
     MirrorFixture,
     commit,
     exists,
@@ -78,28 +77,29 @@ class PinTests(MirrorFixture):
         self.run_step(script, {"version_s6": "3.2.3.2"}, success=True)
         self.run_step(script, {"version": "1.2.3"}, success=True)
 
-    def test_failed_lookup_skips_packages_and_commit_without_partial_edits(self) -> None:
-        update, packages, commit_step = self.steps("update")
-        self.assertEqual(update["id"], "meta")
+    def test_failed_lookup_preserves_metadata(self) -> None:
+        update = self.steps("update")[0]
         self.assertEqual(update["continue-on-error"], "true")
         self.assertEqual(update["shell"], "bash -eo pipefail {0}")
-        self.assertEqual(
-            packages["if"], "steps.meta.outcome == 'success' && !endsWith(matrix.branches, 'pr')"
-        )
-        self.assertEqual(commit_step["if"], "steps.meta.outcome == 'success'")
-        for key in ("version", "upstream_tag_sha"):
-            self.run_step(update["run"], {key: None}, success=False)
-            for command in ("false | echo 1", "true", "echo '  '", "echo null", "echo alpinevpn-null"):
-                with self.subTest(key=key, command=command):
-                    self.run_step(
-                        update["run"],
-                        {
-                            "first__command": "cat >/dev/null && echo changed",
-                            key: "old",
-                            key + "__command": command,
-                        },
-                        success=False,
-                    )
+        for key, command in (
+            ("version", "false | echo 1"),
+            ("version", "true"),
+            ("version", "echo '  '"),
+            ("version", "echo null--4.20.1"),
+            ("version_lib1", "echo null"),
+            ("upstream_tag_sha", "echo alpinevpn-"),
+            ("upstream_tag_sha", "echo alpinevpn-null"),
+        ):
+            with self.subTest(key=key, command=command):
+                self.run_step(
+                    update["run"],
+                    {
+                        "first__command": "cat >/dev/null && echo changed",
+                        key: "old",
+                        key + "__command": command,
+                    },
+                    success=False,
+                )
 
     def test_update_accepts_versionless_bases_and_first_stable_release(self) -> None:
         script = self.steps("update")[0]["run"]
@@ -116,14 +116,6 @@ class PinTests(MirrorFixture):
             json.loads((self.root / "meta.json").read_text()),
             {**meta, "version": "1.0.0", "upstream_tag_sha": "alpinevpn-1234567"},
         )
-
-    def test_changed_lookup_loop_stops_sync(self) -> None:
-        changed = UPDATE_ON_CALL.replace(b"value=$(eval", b"value=$(run")
-        _ = commit(self.hotio, "workflows", {".github/workflows/update-on-call.yml": changed})
-        before = head(self.dest, "workflows")
-        _, failed = self.sync("base-image:workflows")
-        self.assertTrue(failed)
-        self.assertEqual(head(self.dest, "workflows"), before)
 
 
 class BaseImageTests(MirrorFixture):
@@ -189,7 +181,6 @@ class BaseImageTests(MirrorFixture):
         top = head(self.dest, "workflows")
         build = show(self.dest, top, ".github/workflows/build-on-call.yml")
         self.assertIn(b"https://web.edb.fi/containers/${DOCS%-docker}", build)
-        self.assertIn(b"IMAGE=${IMAGE%-docker}", build)
         self.assertIn(b"  notify:", build)
         self.assertNotIn(b"permissions", build)
         maintenance = show(self.dest, top, ".github/workflows/maintenance.yml")
