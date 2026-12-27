@@ -30,6 +30,11 @@ from hotio.tests.fixtures import (
 
 
 def setUpModule() -> None:
+    # Git hooks can point subprocesses at the caller's repository and index.
+    inherited = {key: value for key, value in os.environ.items() if key.startswith("GIT_")}
+    unittest.addModuleCleanup(os.environ.update, inherited)
+    for name in inherited:
+        del os.environ[name]
     MirrorFixture.seed = Path(unittest.enterModuleContext(tempfile.TemporaryDirectory()))
     seed_github(MirrorFixture.seed)
 
@@ -619,6 +624,8 @@ class CommandTests(MirrorFixture):
             mock.patch.dict(
                 os.environ,
                 HOTIO_MIRROR_SYNC_TOKEN=token,
+                GIT_DIR="unrelated",
+                GIT_INDEX_FILE="unrelated",
                 GIT_CONFIG_COUNT="1",
                 GIT_CONFIG_KEY_0="http.extraheader",
                 GIT_CONFIG_VALUE_0="AUTHORIZATION: basic " + basic,

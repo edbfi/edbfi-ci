@@ -9,7 +9,7 @@ from checks.basedpyright_config import check
 CONFIG = """[tool.basedpyright]
 pythonVersion = "3.15"
 typeCheckingMode = "recommended"
-include = ["shared_ci", "checks"]
+include = ["shared_ci", "hotio", "checks"]
 """
 
 
@@ -20,6 +20,7 @@ class BasedpyrightConfigTest(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (self.root / "shared_ci").mkdir()
+        (self.root / "hotio").mkdir()
         (self.root / "checks").mkdir()
         self.write("pyproject.toml", CONFIG)
 
@@ -55,10 +56,11 @@ class BasedpyrightConfigTest(unittest.TestCase):
         for old, new in (
             ('"3.15"', '"3.13"'),
             ('"recommended"', '"basic"'),
-            ('["shared_ci", "checks"]', '["shared_ci"]'),
-            ('["shared_ci", "checks"]', '["checks"]'),
-            ('["shared_ci", "checks"]', '["shared_ci", "checks", "../outside"]'),
-            ('["shared_ci", "checks"]', '["shared_ci", "checks", 42]'),
+            ('["shared_ci", "hotio", "checks"]', '["shared_ci", "hotio"]'),
+            ('["shared_ci", "hotio", "checks"]', '["shared_ci", "checks"]'),
+            ('["shared_ci", "hotio", "checks"]', '["hotio", "checks"]'),
+            ('["shared_ci", "hotio", "checks"]', '["shared_ci", "hotio", "checks", "../outside"]'),
+            ('["shared_ci", "hotio", "checks"]', '["shared_ci", "hotio", "checks", 42]'),
         ):
             with self.subTest(new=new):
                 self.write("pyproject.toml", CONFIG.replace(old, new))

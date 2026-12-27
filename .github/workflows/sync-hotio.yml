@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Sync Hotio mirrors
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        type: string
+        description: Space-separated targets (base-image:workflows base-image:alpinevpn base-image:noblevpn website:master). Empty selects all.
+        default: ''
+      dry_run:
+        type: boolean
+        description: Build and compare without publishing
+        default: true
+permissions: {}
+defaults: { run: { shell: bash } }
+concurrency:
+  group: sync-hotio-${{ inputs.dry_run && 'preview' || 'publish' }}
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main' && inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: latest-known, require-checksums: true, enable-cache: false }
+      - run: uv python install -- "$(cat .python-version)"
+      - name: Compare mirror trees
+        env:
+          BRANCHES: ${{ inputs.branches }}
+        run: |
+          uv run --no-project --python "$(cat .python-version)" python -m hotio.mirror sync --dry-run \
+            --branches "$BRANCHES" --summary "$GITHUB_STEP_SUMMARY"
+  sync:
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run && vars.HOTIO_SYNC_ENABLED == 'true'
+    environment: hotio-sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # This repository is public: an anonymous fetch of the triggering commit
+      # needs no credential, and nothing is written to .git/config.
+      - name: Fetch this repository at the triggering commit
+        env: { GIT_TERMINAL_PROMPT: "0" }
+        run: |
+          git -c core.hooksPath=/dev/null init --quiet .
+          git -c core.hooksPath=/dev/null fetch --quiet --depth 1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -c core.hooksPath=/dev/null checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      # Only verified archives enter the offline installation. No actions or runner caches.
+      - name: Install verified uv and Python
+        run: |
+          set -euo pipefail
+          toolchain="$(mktemp -d "$RUNNER_TEMP/toolchain.XXXXXXXX")"
+          mkdir -p "$toolchain/20261201"
+          cd "$toolchain"
+          curl -fsSL --retry 3 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz -o uv.tar.gz
+          echo '5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9  uv.tar.gz' | sha256sum -c -
+          tar -xzf uv.tar.gz --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+          archive=20261201/cpython-3.15.2+20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+          curl -fsSL --retry 3 "https://github.com/astral-sh/python-build-standalone/releases/download/$archive" -o "$archive"
+          echo "45b4e4173efa8ffffa57af181517e4d62fed031c26e6dcff7962b356a0e34e21  $archive" | sha256sum -c -
+          export UV_PYTHON_INSTALL_DIR="$toolchain/python"
+          ./uv python install --no-config --no-cache --offline --no-bin --mirror "file://$toolchain" 3.15.2
+          echo "UV_PYTHON_INSTALL_DIR=$UV_PYTHON_INSTALL_DIR" >> "$GITHUB_ENV"
+          echo "$toolchain" >> "$GITHUB_PATH"
+      - name: Publish changed branches under a lease
+        env:
+          HOTIO_MIRROR_SYNC_TOKEN: ${{ secrets.HOTIO_MIRROR_SYNC_TOKEN }}
+          BRANCHES: ${{ inputs.branches }}
+        run: |
+          uv run --isolated --offline --no-config --no-cache --no-project --no-python-downloads --managed-python --python 3.15.2 \
+            python -m hotio.mirror sync --branches "$BRANCHES" --summary "$GITHUB_STEP_SUMMARY"

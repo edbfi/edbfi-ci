@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Watch Hotio
+on:
+  schedule: [{ cron: "37 */6 * * *" }]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: watch-hotio
+  cancel-in-progress: false
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.HOTIO_SYNC_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read }
+    outputs:
+      branches: ${{ steps.watch.outputs.branches }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: latest-known, require-checksums: true, enable-cache: false }
+      - run: uv python install -- "$(cat .python-version)"
+      - id: watch
+        run: uv run --no-project --python "$(cat .python-version)" python -m hotio.mirror watch --github-output "$GITHUB_OUTPUT"
+  dispatch:
+    needs: watch
+    if: github.ref == 'refs/heads/main' && vars.HOTIO_SYNC_ENABLED == 'true' && needs.watch.outputs.branches != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - name: Sync only the selected branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHES: ${{ needs.watch.outputs.branches }}
+        run: |
+          test -n "$BRANCHES"
+          gh workflow run sync-hotio.yml --repo "$GITHUB_REPOSITORY" --ref main -f branches="$BRANCHES" -f dry_run=false

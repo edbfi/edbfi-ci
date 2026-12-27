@@ -30,8 +30,8 @@ def git(
     clean = {
         key: value
         for key, value in os.environ.items()
-        if key not in {"HOTIO_MIRROR_SYNC_TOKEN", "GIT_ASKPASS", "SSH_ASKPASS"}
-        and not key.startswith("GIT_CONFIG_")
+        if key not in {"HOTIO_MIRROR_SYNC_TOKEN", "SSH_ASKPASS"}
+        and not key.startswith("GIT_")
     }
     clean.update(GIT_TERMINAL_PROMPT="0", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
     if env:

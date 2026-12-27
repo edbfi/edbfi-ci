@@ -5,8 +5,11 @@ repos:
   - repo: builtin
     hooks:
       - id: trailing-whitespace
+        exclude: ^hotio/(assets|base-image|website)/
       - id: end-of-file-fixer
+        exclude: ^hotio/(assets|base-image|website)/
       - id: mixed-line-ending
+        exclude: ^hotio/(assets|base-image|website)/
         args: [--fix=lf]
       - id: check-merge-conflict
       - id: check-case-conflict
@@ -109,6 +112,12 @@ repos:
         entry: shellcheck -S error
         language: system
         files: ^shared_ci/templates/scripts/.*\.sh$
+      - id: hotio-tests
+        name: Hotio mirror and workflow tests
+        entry: uv run --locked python -m unittest discover -s hotio/tests -t .
+        language: system
+        pass_filenames: false
+        files: ^(hotio/|\.github/workflows/|shared_ci/(templates/workflows|maintenance|hooks)/|pyproject\.toml|uv\.lock)
       - id: tooling-tests
         name: Repository check tests
         entry: uv run --locked python -m unittest discover -s checks/tests -t .
