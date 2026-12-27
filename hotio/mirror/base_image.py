@@ -21,9 +21,9 @@ CHECK_PINS = rb"""          jq -e '
               (keys[] | select(endswith("__command")) | rtrimstr("__command")),
               (keys[] | select(. == "version" or . == "upstream_tag_sha"));
             reduce pins as $key (.;
-              if .[$key] | strings | test("^[^[:space:]]+$") then .
+              if .[$key] | type == "string" and test("^[^[:space:]]+$") then .
               else error("Missing \($key) in meta.json") end
-              | if .[$key] | test("(^|[-_/])null($|[-_/])|-$") then
+              | if .[$key] | test("(^|[-_/])v?null($|[-_/])|^-|-$|_v/") then
                   error("Invalid \($key) in meta.json")
                 else . end)
           '"""

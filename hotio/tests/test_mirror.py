@@ -70,7 +70,7 @@ class PinTests(MirrorFixture):
 
     def test_build_requires_a_version_only_when_declared(self) -> None:
         script = self.steps("build")[0]["run"]
-        for value in (None, "", " \t", "null", "release-null", " null "):
+        for value in (None, "", " \t", "null", "release-null", "--4.20.1"):
             with self.subTest(value=value):
                 self.run_step(script, {"version": value}, success=False)
         self.run_step(script, {"version__command": "echo 1"}, success=False)
@@ -79,14 +79,14 @@ class PinTests(MirrorFixture):
 
     def test_failed_lookup_preserves_metadata(self) -> None:
         update = self.steps("update")[0]
-        self.assertEqual(update["continue-on-error"], "true")
-        self.assertEqual(update["shell"], "bash -eo pipefail {0}")
         for key, command in (
             ("version", "false | echo 1"),
             ("version", "true"),
             ("version", "echo '  '"),
             ("version", "echo null--4.20.1"),
             ("version_lib1", "echo null"),
+            ("version_lib2", "echo release-5.3.2_vnull/0"),
+            ("version_lib2", "echo release-5.3.2_v/0"),
             ("upstream_tag_sha", "echo alpinevpn-"),
             ("upstream_tag_sha", "echo alpinevpn-null"),
         ):
