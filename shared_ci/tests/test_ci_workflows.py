@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import json
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +40,18 @@ CI_JOBS = {
 
 
 class CIWorkflowTest(unittest.TestCase):
+    def test_privileged_python_matches_the_project(self) -> None:
+        workflow = (ROOT / ".github/workflows/bun-maintenance.yml").read_text()
+        minor = (ROOT / ".python-version").read_text().strip()
+        archive = re.search(r"archive=(\d{8})/cpython-(\d+\.\d+\.\d+)\+(\d{8})-", workflow)
+        assert archive is not None
+        release, version, build = archive.groups()
+        self.assertEqual(version.rsplit(".", 1)[0], minor)
+        self.assertEqual(release, build)
+        self.assertIn(f'mkdir -p "$toolchain/{release}"', workflow)
+        self.assertIn(f'--mirror "file://$toolchain" {version}\n', workflow)
+        self.assertIn(f"--managed-python --python {version} ", workflow)
+
     def test_ci_job_bootstrap(self) -> None:
         installs: set[str] = set()
         for path in CI_WORKFLOWS:
