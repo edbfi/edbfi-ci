@@ -5,8 +5,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# After handover, replace this copy with shared_ci/templates/workflows/pullfrog.yml.
-PULLFROG = ROOT / "pullfrog.yml"
+PULLFROG = ROOT.parent / "shared_ci/templates/workflows/pullfrog.yml"
 OVERLAY = ROOT / "website/overlay"
 
 # The image branches call the reusable workflows, so sync workflows first.

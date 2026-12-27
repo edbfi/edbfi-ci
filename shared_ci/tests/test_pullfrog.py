@@ -75,6 +75,13 @@ class SyncPullfrogTest(unittest.TestCase):
         self.assertIn("pins differ:", result.stdout)
         self.assertEqual(self.workflow.read_text(), pinned(TEMPLATE, NEW))
 
+    def test_refresh_preserves_the_consumer_license(self) -> None:
+        local = TEMPLATE.replace("AGPL-3.0-or-later", "AGPL-3.0-only")
+        self.write(pinned(local, OLD))
+        self.assertEqual(self.sync("--check").returncode, 0)
+        self.assertEqual(self.sync().returncode, 0)
+        self.assertEqual(self.workflow.read_text(), local)
+
     def test_check_reports_whatever_sync_would_rewrite(self) -> None:
         sha = TEMPLATE.split("pullfrog/pullfrog@")[1][:40]
         self.write(pinned(TEMPLATE, f"pullfrog/pullfrog@{sha} # v0.0.1"))

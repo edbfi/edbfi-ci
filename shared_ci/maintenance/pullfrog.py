@@ -32,6 +32,10 @@ def version(match: re.Match[str]) -> tuple[int, ...]:
 
 def merge(template: str, target: str) -> tuple[str, list[str]]:
     """Return the template with each newer target pin kept, and the pin differences."""
+    # A template refresh must not relicense an existing workflow.
+    header = "# SPDX-License-Identifier: "
+    if target.startswith(header) and template.startswith(header):
+        template = target.partition("\n")[0] + "\n" + template.partition("\n")[2]
     pins = {match["action"]: match for match in PIN.finditer(target)}
     differences: list[str] = []
 
@@ -65,7 +69,7 @@ def main() -> int:
             parser.error(f"workflow path contains a symlink: {target}")
         current = target.read_text(encoding="utf-8") if target.is_file() else ""
         wanted, differences = merge(template, current)
-        if structure(current) != structure(template):
+        if structure(current) != structure(wanted):
             drift = True
             if args.check:
                 print(f"differs: {target}")
