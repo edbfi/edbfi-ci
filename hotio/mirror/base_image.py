@@ -11,6 +11,20 @@ IMMORTALITY = ROOT / "base-image/immortality.yml"
 LOGO = ROOT / "assets/base-image.svg"
 
 INIT_SETUP = "root/etc/s6-overlay/s6-rc.d/init-setup/run"
+BUILD = ".github/workflows/build-on-call.yml"
+UPDATE = ".github/workflows/update-on-call.yml"
+
+# Base images have neither version key. A declared lookup needs a usable pin.
+CHECK_PIN = rb"""          jq -e '
+            def check_pin($key):
+              if has($key) or has($key + "__command") then
+                (.[$key] | strings | gsub("^[[:space:]]+|[[:space:]]+$"; "")
+                 | select(length > 0 and . != "null" and (endswith("-null") | not)))
+                // error("Invalid \($key) in meta.json")
+              else true end;
+"""
+VERSION = b"          VERSION=$(jq -r '.version // empty' < meta.json)\n"
+
 # (path, Hotio's text, edbfi's text). Every occurrence is replaced and at least
 # one must exist, so a changed Hotio layout stops the sync instead of
 # publishing a half-adapted branch.
@@ -28,9 +42,67 @@ CALLER_EDITS = (
 )
 WORKFLOWS_EDITS = (
     (
-        ".github/workflows/build-on-call.yml",
+        BUILD,
         b"https://hotio.dev/containers/",
         b"https://web.edb.fi/containers/",
+    ),
+    (
+        BUILD,
+        VERSION,
+        CHECK_PIN + b"""            check_pin("version")
+          ' < meta.json > /dev/null
+""" + VERSION,
+    ),
+    # Keep a failed lookup local to its branch. Only install a complete update,
+    # and gate both later steps on the outcome before continue-on-error.
+    (
+        UPDATE,
+        b"""      - name: Update meta.json
+        continue-on-error: true
+        shell: bash -eo pipefail {0}
+""",
+        b"""      - name: Update meta.json
+        id: meta
+        continue-on-error: true
+        shell: bash -eo pipefail {0}
+""",
+    ),
+    (
+        UPDATE,
+        b"""          while read -r line; do
+            key="${line%%=*}"
+            key="${key%__command}"
+            command="${line#*=}"
+            value=$(eval "${command}")
+            json=$(cat meta.json)
+            jq --sort-keys --arg key "$key" --arg value "$value" '.[$key] = $value' <<< "${json}" > meta.json
+            echo "Result: [${key}] [${value}]"
+          done < <(jq -r 'to_entries[] | [(.key),.value] | join("=")' < meta.json | grep '__command')
+""",
+        b"""          json=$(cat meta.json)
+          commands=$(jq -r 'keys_unsorted[] | select(endswith("__command"))' <<< "$json")
+          while read -r lookup; do
+            [[ -n "$lookup" ]] || continue
+            key="${lookup%__command}"
+            command=$(jq -er --arg lookup "$lookup" '.[$lookup] | strings' <<< "$json")
+            value=$(eval "${command}" < /dev/null)
+            json=$(jq --sort-keys --arg key "$key" --arg value "$value" '.[$key] = $value' <<< "$json")
+            echo "Result: [${key}] [${value}]"
+          done <<< "$commands"
+""" + CHECK_PIN + b"""            check_pin("version") and check_pin("upstream_tag_sha")
+          ' <<< "$json" > /dev/null
+          printf '%s\\n' "$json" > meta.json
+""",
+    ),
+    (
+        UPDATE,
+        b"        if: (!endsWith(matrix.branches, 'pr'))\n",
+        b"        if: steps.meta.outcome == 'success' && !endsWith(matrix.branches, 'pr')\n",
+    ),
+    (
+        UPDATE,
+        b"      - name: Commit changes\n        env:\n",
+        b"      - name: Commit changes\n        if: steps.meta.outcome == 'success'\n        env:\n",
     ),
     (
         ".github/workflows/maintenance.yml",

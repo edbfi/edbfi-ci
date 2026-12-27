@@ -2,12 +2,17 @@
 import base64
 import contextlib
 import io
+import json
 import os
 import subprocess
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 from unittest import mock
+
+import yaml
 
 from hotio import mirror
 from hotio.mirror import base_image, sync
@@ -19,6 +24,7 @@ from hotio.tests.fixtures import (
     BOT,
     INIT,
     TBODY,
+    UPDATE_ON_CALL,
     MirrorFixture,
     commit,
     exists,
@@ -37,6 +43,87 @@ def setUpModule() -> None:
         del os.environ[name]
     MirrorFixture.seed = Path(unittest.enterModuleContext(tempfile.TemporaryDirectory()))
     seed_github(MirrorFixture.seed)
+
+
+class PinTests(MirrorFixture):
+    def steps(self, job: str) -> list[dict[str, str]]:
+        _, failed = self.sync("base-image:workflows")
+        self.assertFalse(failed)
+        data = show(self.dest, "workflows", f".github/workflows/{job}-on-call.yml")
+        return cast(
+            list[dict[str, str]],
+            yaml.load(data, Loader=yaml.BaseLoader)["jobs"][job]["steps"],
+        )
+
+    def run_step(self, script: str, meta: Mapping[str, str | None], *, success: bool) -> None:
+        path = self.root / "meta.json"
+        original = json.dumps(meta)
+        _ = path.write_text(original)
+        result = subprocess.run(
+            ["bash", "-eo", "pipefail", "-c", script],
+            cwd=self.root,
+            env={"PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(self.root / "output")},
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode == 0, success, result.stderr)
+        if not success:
+            self.assertEqual(path.read_text(), original)
+
+    def test_build_requires_a_version_only_when_declared(self) -> None:
+        script = self.steps("build")[0]["run"]
+        for value in (None, "", " \t", "null", "release-null", " null "):
+            with self.subTest(value=value):
+                self.run_step(script, {"version": value}, success=False)
+        self.run_step(script, {"version__command": "echo 1"}, success=False)
+        self.run_step(script, {"version_s6": "3.2.3.2"}, success=True)
+        self.run_step(script, {"version": "1.2.3"}, success=True)
+
+    def test_failed_lookup_skips_packages_and_commit_without_partial_edits(self) -> None:
+        update, packages, commit_step = self.steps("update")
+        self.assertEqual(update["id"], "meta")
+        self.assertEqual(update["continue-on-error"], "true")
+        self.assertEqual(update["shell"], "bash -eo pipefail {0}")
+        self.assertEqual(
+            packages["if"], "steps.meta.outcome == 'success' && !endsWith(matrix.branches, 'pr')"
+        )
+        self.assertEqual(commit_step["if"], "steps.meta.outcome == 'success'")
+        for key in ("version", "upstream_tag_sha"):
+            self.run_step(update["run"], {key: None}, success=False)
+            for command in ("false | echo 1", "true", "echo '  '", "echo null", "echo alpinevpn-null"):
+                with self.subTest(key=key, command=command):
+                    self.run_step(
+                        update["run"],
+                        {
+                            "first__command": "cat >/dev/null && echo changed",
+                            key: "old",
+                            key + "__command": command,
+                        },
+                        success=False,
+                    )
+
+    def test_update_accepts_versionless_bases_and_first_stable_release(self) -> None:
+        script = self.steps("update")[0]["run"]
+        self.run_step(script, {"version_s6__command": "echo 3.2.3.2"}, success=True)
+        meta = {
+            "upstream_tag_sha__command": "echo alpinevpn-1234567",
+            "version": "null",
+            "version__command": "false",
+        }
+        self.run_step(script, meta, success=False)
+        meta["version__command"] = "echo 1.0.0"
+        self.run_step(script, meta, success=True)
+        self.assertEqual(
+            json.loads((self.root / "meta.json").read_text()),
+            {**meta, "version": "1.0.0", "upstream_tag_sha": "alpinevpn-1234567"},
+        )
+
+    def test_changed_lookup_loop_stops_sync(self) -> None:
+        changed = UPDATE_ON_CALL.replace(b"value=$(eval", b"value=$(run")
+        _ = commit(self.hotio, "workflows", {".github/workflows/update-on-call.yml": changed})
+        before = head(self.dest, "workflows")
+        _, failed = self.sync("base-image:workflows")
+        self.assertTrue(failed)
+        self.assertEqual(head(self.dest, "workflows"), before)
 
 
 class BaseImageTests(MirrorFixture):
@@ -133,6 +220,7 @@ class BaseImageTests(MirrorFixture):
                     "M\t.github/workflows/call-build.yml",
                     "M\t.github/workflows/call-update.yml",
                     "M\t.github/workflows/maintenance.yml",
+                    "M\t.github/workflows/update-on-call.yml",
                     "A\t.github/workflows/immortality.yml",
                     "A\t.github/workflows/pullfrog.yml",
                     "A\tREADME.md",
