@@ -21,7 +21,7 @@ class PlanTest(unittest.TestCase):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         output, artifact = root / "outputs", root / "plan"
         repo = Repo("edbfi/x", "main", "a" * 40, ((".bun-version", "1.4.4\n"),), True)
-        entry = Entry(repo.name, repo.sha, "ok", "diff", ("fixed",), ("left",))
+        entry = Entry(repo.name, repo.sha, "ok", "diff", ("GHSA-xyz (undici)",), ("GHSA-abc (@scope/name)",))
         version = subprocess.CompletedProcess(["bun", "--version"], 0, "1.4.4\n")
         with (
             mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}, clear=True),

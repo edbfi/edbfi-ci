@@ -8,7 +8,7 @@ from typing import cast
 
 import yaml
 
-from shared_ci.hooks.edbfi_hooks.privileged_jobs import Value, check, main
+from edbfi_hooks.privileged_jobs import Value, check, main
 from shared_ci.tests.template_support import WORKFLOWS, yaml_files
 
 

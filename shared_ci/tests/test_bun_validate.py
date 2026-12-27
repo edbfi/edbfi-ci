@@ -51,6 +51,10 @@ class TrustTest(unittest.TestCase):
             plan(entry(), entry()),
             plan(entry(base_sha="main")),
             plan({**entry(), "extra": 1}),
+            plan({**entry(), "status": "error", "audit_patch": "diff"}),
+            plan({**entry(), "status": "error", "left": ["GHSA-xyz (undici)"]}),
+            plan({**entry(), "fixed": ["GHSA-xyz (undici)\n@bot"]}),
+            plan({**entry(), "left": ["[link](https://example.org)"]}),
         ):
             with self.subTest(text=text), self.assertRaises(Error):
                 _ = bind(text, "1.4.4", {"edbfi/x"})
@@ -63,10 +67,10 @@ class TrustTest(unittest.TestCase):
             _ = (path / "other").write_text("")
             with self.assertRaises(Error):
                 _ = read_artifact(path)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            _ = (path / "real.json").write_text("{}")
-            (path / "plan.json").symlink_to(path / "real.json")
-            (path / "real.json").unlink()
+            (path / "other").unlink()
+            real = path / "plan.json"
+            artifact = path / "artifact"
+            artifact.mkdir()
+            (artifact / "plan.json").symlink_to(real)
             with self.assertRaises(Error):
-                _ = read_artifact(path)
+                _ = read_artifact(artifact)

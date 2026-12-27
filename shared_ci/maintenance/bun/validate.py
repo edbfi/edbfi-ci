@@ -20,6 +20,7 @@ DEPENDENCY_KEYS = {
 }
 DEPENDENCY_VERSION = re.compile(r"[~^]?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?")
 SHA = re.compile(r"[0-9a-f]{40}")
+ADVISORY = re.compile(r"[A-Za-z0-9._-]+ \((?:@[A-Za-z0-9._-]+/)?[A-Za-z0-9._-]+\)")
 PLAN_KEYS = {"repo", "base_sha", "status", "audit_patch", "fixed", "left"}
 
 
@@ -42,6 +43,10 @@ def parse_plan(text: str) -> tuple[str, list[Entry]]:
         )
         if not SHA.fullmatch(entry.base_sha) or entry.status not in {"ok", "error"}:
             raise Error(f"plan.json: bad entry for {entry.repo}")
+        if entry.status == "error" and (entry.audit_patch or entry.fixed or entry.left):
+            raise Error(f"plan.json: failed audit has results for {entry.repo}")
+        if any(not ADVISORY.fullmatch(item) for item in (*entry.fixed, *entry.left)):
+            raise Error(f"plan.json: malformed advisory for {entry.repo}")
         entries.append(entry)
     return as_str(plan["target"]), entries
 
