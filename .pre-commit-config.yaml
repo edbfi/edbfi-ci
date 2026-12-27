@@ -40,7 +40,7 @@ repos:
       - id: actionlint
         alias: actionlint-templates
         name: Lint workflow templates
-        entry: uv run --locked python tools/lint_templates.py actionlint
+        entry: uv run --isolated --no-project --python 3.15 python tools/lint_templates.py actionlint
         files: ^templates/(ci-.*|pr-policy|dependabot-auto-merge|biome-migrate|pullfrog|immortality)\.yml$
         types: [file]
 
@@ -51,7 +51,7 @@ repos:
       - id: zizmor
         alias: zizmor-templates
         name: Audit workflow and Dependabot templates
-        entry: uv run --locked python tools/lint_templates.py zizmor
+        entry: uv run --isolated --no-project --python 3.15 python tools/lint_templates.py zizmor
         args: []
         files: ^templates/.*\.yml$
         types: [file]
@@ -88,7 +88,7 @@ repos:
         files: ^templates/pre-commit/[^/]+/\.pre-commit-config\.yaml$
       - id: privileged-jobs-tests
         name: privileged-jobs tests
-        entry: uv run --locked python -m unittest discover -s hooks -p test_*.py
+        entry: uv run --isolated --locked --no-dev --python 3.14 python -m unittest discover -s hooks -p test_*.py
         language: system
         pass_filenames: false
         files: ^(hooks/|templates/|pyproject\.toml|\.pre-commit-hooks\.yaml)

@@ -21,7 +21,7 @@ jobs:
         with: { bun-version-file: package.json }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: latest-known, require-checksums: true }
-      - run: test -n "$(cat .python-version)" && uv python install
+      - run: uv python install -- "$(cat .python-version)"
       - run: uv sync --locked
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with: { extra-args: "--all-files --hook-stage manual" }   # no prek-version: defaults to latest
@@ -37,7 +37,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: latest-known, require-checksums: true }
-      - run: test -n "$(cat .python-version)" && uv python install
+      - run: uv python install -- "$(cat .python-version)"
       # Keep pip-audit until the dependency graph's SBOM lists this project's locked transitive packages.
       - run: |
           requirements="$RUNNER_TEMP/audit-requirements.txt"

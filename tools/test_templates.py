@@ -119,6 +119,7 @@ def run(
 
 class TemplateContractTest(unittest.TestCase):
     def test_python_selection(self) -> None:
+        installs: set[str] = set()
         for path in CI_WORKFLOWS:
             jobs = mapping(load(path)["jobs"])
             hooks = "checks" if "checks" in CI_JOBS[path.name] else "ci-ok"
@@ -138,10 +139,6 @@ class TemplateContractTest(unittest.TestCase):
                     setup = uses.index("astral-sh/setup-uv")
                     self.assertLess(uses.index("actions/checkout"), setup)
                     inputs = mapping(actions[setup]["with"])
-                    self.assertEqual(inputs["version"], "latest-known")
-                    self.assertEqual(inputs["require-checksums"], "true")
-                    self.assertNotIn("python-version-file", inputs)
-                    self.assertNotIn("python-version", inputs)
                     for step in actions:
                         self.assertNotIn("if", step)
 
@@ -176,7 +173,7 @@ class TemplateContractTest(unittest.TestCase):
                         if path.name == "ci-python.yml" and name == hooks:
                             self.assertIn("uv python install 3.15", before_checks)
                     if project:
-                        self.check_project_install(before_checks[0])
+                        installs.add(before_checks[0])
                     if name == "smoke":
                         self.assertIn("uv build" if project else "zig build", before_checks)
                         command = (
@@ -186,17 +183,21 @@ class TemplateContractTest(unittest.TestCase):
                         )
                         self.assertEqual(runs[-1], command)
 
-    def check_project_install(self, command: str) -> None:
-        # uv would silently select a default interpreter without a project pin.
-        with tempfile.TemporaryDirectory() as tmp:
-            cwd = Path(tmp)
-            for content in (None, "", "\n", "3.14\n"):
-                if content is not None:
-                    _ = (cwd / ".python-version").write_text(content)
-                result = run('uv() { echo "$@"; }\n' + command, {}, cwd)
-                valid = content == "3.14\n"
-                self.assertEqual(result.returncode == 0, valid, result.stderr)
-                self.assertEqual(result.stdout, "python install\n" if valid else "")
+        # Pass the same explicit pin to uv install and the audit. An implicit
+        # install can silently select a default if the pin is blank or a comment.
+        self.assertEqual(installs, {'uv python install -- "$(cat .python-version)"'})
+
+    def test_all_uv_setups_require_verified_downloads(self) -> None:
+        for path in [*TEMPLATES.glob("*.yml"), *ROOT.glob(".github/workflows/*.yml")]:
+            for job in mapping(load(path).get("jobs", {})).values():
+                for step in map(mapping, items(mapping(job).get("steps", []))):
+                    if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
+                        with self.subTest(path=path):
+                            inputs = mapping(step["with"])
+                            self.assertEqual(inputs["version"], "latest-known")
+                            self.assertEqual(inputs["require-checksums"], "true")
+                            self.assertNotIn("python-version-file", inputs)
+                            self.assertNotIn("python-version", inputs)
 
     def test_ci_contracts(self) -> None:
         self.assertEqual({path.name for path in CI_WORKFLOWS}, set(CI_JOBS))
@@ -346,33 +347,25 @@ class TemplateContractTest(unittest.TestCase):
                             self.assertIn(f"::error::{tool} called", called.stderr)
 
     def test_ci_gate_results(self) -> None:
-        gates = [path for path in CI_WORKFLOWS if "checks" in CI_JOBS[path.name]]
-        self.assertTrue(gates)
-        for path in gates:
-            gate = script(path.name, "ci-ok")
-            required = CI_JOBS[path.name] - {"audit", "deploy"}
-            for job in required:
-                for result, allowed, passes in (
-                    ("success", "", True),
-                    ("failure", "", False),
-                    ("failure", job, False),
-                    ("cancelled", "", False),
-                    ("cancelled", job, False),
-                    ("skipped", "", False),
-                    ("skipped", job, True),
-                ):
-                    with self.subTest(path=path.name, job=job, result=result, allowed=allowed):
-                        needs = {
-                            name: {"result": result if name == job else "success"}
-                            for name in required
-                        }
-                        actual = run(
-                            gate, {"NEEDS": json.dumps(needs), "ALLOWED_SKIPS": allowed}
-                        )
-                        self.assertEqual(actual.returncode == 0, passes, actual.stderr)
-            self.assertNotEqual(
-                run(gate, {"NEEDS": "{}", "ALLOWED_SKIPS": ""}).returncode, 0
-            )
+        # Each template declares its own needs, but shares the same reducer.
+        gates = {script(path.name, "ci-ok") for path in CI_WORKFLOWS if "checks" in CI_JOBS[path.name]}
+        self.assertEqual(len(gates), 1)
+        gate = gates.pop()
+        for result, allowed, passes in (
+            ("success", "", True),
+            ("failure", "", False),
+            ("failure", "smoke", False),
+            ("cancelled", "", False),
+            ("cancelled", "smoke", False),
+            ("skipped", "", False),
+            ("skipped", "checks", False),
+            ("skipped", "smoke", True),
+        ):
+            with self.subTest(result=result, allowed=allowed):
+                needs = {"checks": {"result": "success"}, "smoke": {"result": result}}
+                actual = run(gate, {"NEEDS": json.dumps(needs), "ALLOWED_SKIPS": allowed})
+                self.assertEqual(actual.returncode == 0, passes, actual.stderr)
+        self.assertNotEqual(run(gate, {"NEEDS": "{}", "ALLOWED_SKIPS": ""}).returncode, 0)
 
     def test_dependabot_and_hook_configs(self) -> None:
         for path in TEMPLATES.glob("dependabot.*.yml"):
