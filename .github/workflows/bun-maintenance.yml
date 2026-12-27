@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Opens Bun runtime-bump and audit-fix PRs in every edbfi Bun repo, which Dependabot
-# can't (tools/bun_maintenance.py says why). `plan` runs Bun on the repos' default
-# branches without secrets; `apply` holds BUN_MAINTENANCE_TOKEN, so it follows
-# privileged_jobs.py: inline shell and preinstalled tools only, and only on main.
+# Plan runs Bun without secrets. Only apply can write, after validating
+# the untrusted plan against the latest repository state on main.
 name: Bun maintenance
 on:
   schedule: [{ cron: "37 5 * * *" }]   # daily; minute unique per repo
@@ -27,16 +25,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: latest-known, require-checksums: true, enable-cache: false }
+      - run: uv python install -- "$(cat .python-version)"
       - id: target
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: python3 tools/bun_maintenance.py target
+        run: uv run --no-project --python 3.15 python -m shared_ci.maintenance.bun target
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: "${{ steps.target.outputs.target }}" }
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           REPOS: ${{ inputs.repos }}
-        run: python3 tools/bun_maintenance.py plan --repos "$REPOS" --out "$RUNNER_TEMP/plan"
+        run: uv run --no-project --python 3.15 python -m shared_ci.maintenance.bun plan --repos "$REPOS" --out "$RUNNER_TEMP/plan"
       - if: steps.plan.outputs.has_work == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -60,6 +61,23 @@ jobs:
           git -c core.hooksPath=/dev/null fetch --quiet --depth 1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git -c core.hooksPath=/dev/null checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      # Only verified archives enter the offline installation. No actions or runner caches.
+      - name: Install verified uv and Python
+        run: |
+          set -euo pipefail
+          toolchain="$(mktemp -d "$RUNNER_TEMP/toolchain.XXXXXXXX")"
+          mkdir -p "$toolchain/20261201"
+          cd "$toolchain"
+          curl -fsSL --retry 3 https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz -o uv.tar.gz
+          echo '5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9  uv.tar.gz' | sha256sum -c -
+          tar -xzf uv.tar.gz --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+          archive=20261201/cpython-3.15.2+20261201-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+          curl -fsSL --retry 3 "https://github.com/astral-sh/python-build-standalone/releases/download/$archive" -o "$archive"
+          echo "45b4e4173efa8ffffa57af181517e4d62fed031c26e6dcff7962b356a0e34e21  $archive" | sha256sum -c -
+          export UV_PYTHON_INSTALL_DIR="$toolchain/python"
+          ./uv python install --no-config --no-cache --offline --no-bin --mirror "file://$toolchain" 3.15.2
+          echo "UV_PYTHON_INSTALL_DIR=$UV_PYTHON_INSTALL_DIR" >> "$GITHUB_ENV"
+          echo "$toolchain" >> "$GITHUB_PATH"
       - name: Download the plan
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -69,4 +87,6 @@ jobs:
         env:
           BUN_MAINTENANCE_TOKEN: ${{ secrets.BUN_MAINTENANCE_TOKEN }}
           REPOS: ${{ inputs.repos }}
-        run: python3 tools/bun_maintenance.py apply --repos "$REPOS" --plan-dir "$RUNNER_TEMP/plan"
+        run: |
+          uv run --isolated --offline --no-config --no-cache --no-project --no-python-downloads --managed-python --python 3.15.2 \
+            python -m shared_ci.maintenance.bun apply --repos "$REPOS" --plan-dir "$RUNNER_TEMP/plan"
