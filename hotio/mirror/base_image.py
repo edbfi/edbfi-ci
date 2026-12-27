@@ -23,7 +23,7 @@ CHECK_PINS = rb"""          jq -e '
             reduce pins as $key (.;
               if .[$key] | type == "string" and test("^[^[:space:]]+$") then .
               else error("Missing \($key) in meta.json") end
-              | if .[$key] | test("(^|[-_/])v?null($|[-_/])|^-|-$|_v/") then
+              | if .[$key] | test("(^|[-_/])v?null($|[-_/])|^[-/]|[-/]$|_v/|-_v") then
                   error("Invalid \($key) in meta.json")
                 else . end)
           '"""
@@ -79,7 +79,8 @@ WORKFLOWS_EDITS = (
             echo "Result: [${key}] [${value}]"
           done < <(jq -r 'to_entries[] | [(.key),.value] | join("=")' < meta.json | grep '__command')
 """,
-        b"""          json=$(cat meta.json)
+        b"""          trap 'echo "::warning file=meta.json::Metadata refresh failed. Keeping previous pins." >&2' ERR
+          json=$(cat meta.json)
           commands=$(jq -r 'keys_unsorted[] | select(endswith("__command"))' <<< "$json")
           while read -r lookup; do
             [[ -n "$lookup" ]] || continue
@@ -90,6 +91,7 @@ WORKFLOWS_EDITS = (
             echo "Result: [${key}] [${value}]"
           done <<< "$commands"
 """ + CHECK_PINS + b""" <<< "$json" > /dev/null
+          trap - ERR
           printf '%s\\n' "$json" > meta.json
 """,
     ),
