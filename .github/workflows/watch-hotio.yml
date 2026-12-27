@@ -25,7 +25,9 @@ jobs:
         run: uv run --no-project --python "$(cat .python-version)" python -m hotio.mirror watch --github-output "$GITHUB_OUTPUT"
   dispatch:
     needs: watch
-    if: github.ref == 'refs/heads/main' && vars.HOTIO_SYNC_ENABLED == 'true' && needs.watch.outputs.branches != ''
+    # A failed lookup still leaves verified, independent branches to dispatch.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && vars.HOTIO_SYNC_ENABLED == 'true' && needs.watch.outputs.branches != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { actions: write }

@@ -51,12 +51,12 @@ def main(argv: list[str] | None = None) -> int:
         workdir = opts.workdir or Path(temp)
         try:
             if opts.command == "watch":
-                due = run_watch(workdir, opts.github)
+                due, failed = run_watch(workdir, opts.github)
                 print(" ".join(due))
                 if opts.github_output:
                     with opts.github_output.open("a") as handle:
                         _ = handle.write(f"branches={' '.join(due)}\n")
-                return 0
+                return int(failed)
             if not opts.dry_run and not opts.branches.strip():
                 raise SyncError("Specify --branches to publish, or use --dry-run to preview all.")
             selection = parse_selection(opts.branches)

@@ -60,7 +60,7 @@ class MirrorWorkflowsTest(unittest.TestCase):
         dispatch = mapping(jobs["dispatch"])
         self.assertEqual(dispatch["needs"], "watch")
         self.assertEqual(
-            dispatch["if"], MAIN + " && " + ENABLED + " && needs.watch.outputs.branches != ''"
+            dispatch["if"], "!cancelled() && " + MAIN + " && " + ENABLED + " && needs.watch.outputs.branches != ''"
         )
         self.assertIn('--ref main -f branches="$BRANCHES" -f dry_run=false', str(dispatch["steps"]))
 

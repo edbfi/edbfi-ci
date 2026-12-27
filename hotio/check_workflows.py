@@ -11,13 +11,18 @@ import yaml
 from shared_ci.maintenance.pullfrog import merge, structure
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOS = (
-    "bazarr-scribe-adapter-docker",
-    "gossnab-docker",
-    "obzorarr-docker",
-    "otpravkarr-docker",
-    "zondarr-docker",
-)
+CHANNELS = ("release", "nightly")
+REPOS = {
+    "caddy": ("release",),
+    "qbittorrent": ("release",),
+    "qflood": CHANNELS,
+    "sabnzbd": (*CHANNELS, "testing"),
+    "bazarr-scribe-adapter-docker": CHANNELS,
+    "gossnab-docker": CHANNELS,
+    "obzorarr-docker": (*CHANNELS, "pr"),
+    "otpravkarr-docker": CHANNELS,
+    "zondarr-docker": CHANNELS,
+}
 WORKFLOWS = ".github/workflows/"
 PULLFROG = WORKFLOWS + "pullfrog.yml"
 IMMORTALITY = WORKFLOWS + "immortality.yml"
@@ -97,8 +102,8 @@ def check(root: Path) -> list[str]:
     base = tree("base-image", "workflows")
     errors: list[str] = []
     builds: dict[str, list[str]] = {}
-    for repo in REPOS:
-        for branch in ("release", "nightly"):
+    for repo, branches in REPOS.items():
+        for branch in branches:
             ref = f"{repo}@{branch}"
             files = tree(repo, branch)
             for path in CALLERS:
@@ -108,7 +113,7 @@ def check(root: Path) -> list[str]:
                 builds.setdefault(files["build.sh"], []).append(ref)
             else:
                 errors.append(f"{ref} missing build.sh")
-            if branch == "nightly":
+            if branch != "release":
                 for path in (PULLFROG, IMMORTALITY):
                     for name in (path, path.replace(".yml", ".yaml")):
                         if name in files:

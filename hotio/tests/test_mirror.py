@@ -202,10 +202,11 @@ class BaseImageTests(MirrorFixture):
             },
         )
         before = head(self.dest, "alpinevpn")
-        results, failed = self.sync("base-image:alpinevpn")
+        results, failed = self.sync("base-image:alpinevpn base-image:noblevpn")
         self.assertTrue(failed)
         assert results[0]["status"] == "failed"
         self.assertIn("Hotio layout changed", results[0]["error"])
+        self.assertEqual((results[1]["branch"], results[1]["status"]), ("noblevpn", "pushed"))
         self.assertEqual(head(self.dest, "alpinevpn"), before)
 
     def test_new_hotio_reference_is_refused(self) -> None:
@@ -593,6 +594,14 @@ class CommandTests(MirrorFixture):
         code, _ = self.run_main("watch", "--github-output", str(output))
         self.assertEqual(code, 0)
         self.assertEqual(output.read_text(), "branches=" + " ".join(mirror.ALL) + "\n")
+
+    def test_missing_workflows_still_reports_independent_website(self) -> None:
+        _ = git(self.hotio, "update-ref", "-d", "refs/heads/workflows")
+        output = self.root / "output"
+        code, err = self.run_main("watch", "--github-output", str(output))
+        self.assertEqual(code, 1)
+        self.assertIn("has no branch workflows", err)
+        self.assertEqual(output.read_text(), "branches=website:master\n")
 
     def test_token_only_reaches_push_through_the_environment(self) -> None:
         token = "test-token"

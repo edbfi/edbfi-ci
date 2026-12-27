@@ -27,7 +27,7 @@ Every six hours, `watch-hotio.yml` checks for upstream and local changes, ignori
 
 ## Adding an image
 
-Pick the closest match, such as [Obzorarr](https://github.com/edbfi/obzorarr-docker) for Bun or [Bazarr Scribe Adapter](https://github.com/edbfi/bazarr-scribe-adapter-docker) for Python. Copy `release` from `release` and `nightly` from `nightly`. Record each source commit. Preserve all tracked files, modes and symlinks. Exclude `.git`.
+Pick the closest match, such as [Obzorarr](https://github.com/edbfi/obzorarr-docker) for Bun or [Bazarr Scribe Adapter](https://github.com/edbfi/bazarr-scribe-adapter-docker) for Python. Copy `release` from `release` and `nightly` from `nightly`. Record each source commit. Add the repo and its channels to `REPOS` in [the drift check](check_workflows.py). Preserve all tracked files, modes and symlinks. Exclude `.git`.
 
 - `meta.json` — set the source and smoke tests. Track a stable GitHub Release on `release` (default, `latest: true`) and the app’s `main` SHA on `nightly` (`latest: false`).
 - `linux-amd64.Dockerfile` and `linux-arm64.Dockerfile` — adapt the build. Keep the pinned base, `IMAGE_STATS` and inherited `/init`.

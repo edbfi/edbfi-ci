@@ -3,7 +3,7 @@
 
 from pathlib import Path
 
-from . import ALL, TARGETS, SyncError, log
+from . import TARGETS, SyncError, log
 from .git import BOT_EMAIL, fetch, git, open_repo, out, tree_of
 from .sync import build_candidate
 
@@ -66,13 +66,22 @@ def stale_reason(repo: Path, target: str, branch: str, hotio_sha: str, dest_sha:
     return None
 
 
-def run_watch(workdir: Path, github: str = "https://github.com") -> list[str]:
+def run_watch(workdir: Path, github: str = "https://github.com") -> tuple[list[str], bool]:
     due: list[str] = []
-    for item in ALL:
-        target, branch = item.split(":")
-        repo = open_repo(workdir / target, target, github)
-        reason = needs_sync(repo, target, branch)
-        log(f"edbfi/{target} {branch}: {reason or 'current'}")
-        if reason:
-            due.append(item)
-    return due
+    failed = False
+    for target, (_, branches) in TARGETS.items():
+        repo = None
+        for branch in branches:
+            try:
+                repo = repo or open_repo(workdir / target, target, github)
+                reason = needs_sync(repo, target, branch)
+            except (OSError, SyncError, ValueError) as error:
+                failed = True
+                log(f"::error::edbfi/{target} {branch}: {error}")
+                if branch == "workflows":
+                    break
+                continue
+            log(f"edbfi/{target} {branch}: {reason or 'current'}")
+            if reason:
+                due.append(f"{target}:{branch}")
+    return due, failed

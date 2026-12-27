@@ -262,4 +262,6 @@ class MirrorFixture(unittest.TestCase):
 
     def watch(self) -> list[str]:
         with contextlib.redirect_stderr(io.StringIO()):
-            return run_watch(self.work, str(self.github))
+            due, failed = run_watch(self.work, str(self.github))
+            self.assertFalse(failed)
+            return due

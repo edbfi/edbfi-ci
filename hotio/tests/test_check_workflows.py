@@ -61,7 +61,11 @@ class WorkflowTest(unittest.TestCase):
             "workflows?recursive=1": {path: path for path in checker.CALLERS},
             "release?recursive=1": self.release,
             "nightly?recursive=1": self.nightly,
+            "testing?recursive=1": self.nightly,
+            "pr?recursive=1": self.nightly,
         }[name]
+        if repo in ("caddy", "qbittorrent"):
+            self.assertEqual(name, "release?recursive=1")
         self.assertEqual(repo == "base-image", name.startswith("workflows"))
         return "".join(f"{key}\t{sha}\n" for key, sha in files.items())
 
@@ -117,6 +121,8 @@ class WorkflowTest(unittest.TestCase):
         for path in (checker.PULLFROG, checker.IMMORTALITY):
             self.assertIn(f"@release missing {path}", output)
             self.assertIn(f"@nightly unexpected {path}", output)
+            self.assertIn(f"sabnzbd@testing unexpected {path}", output)
+            self.assertIn(f"obzorarr-docker@pr unexpected {path}", output)
 
     def test_callers_and_build_script_must_match(self) -> None:
         self.nightly[checker.CALLERS[0]] = "other"

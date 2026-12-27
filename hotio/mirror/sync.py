@@ -175,8 +175,8 @@ def run_sync(
             name, branch = item.split(":")
             if name != target:
                 continue
-            repo = repo or open_repo(workdir / target, target, github)
             try:
+                repo = repo or open_repo(workdir / target, target, github)
                 result = sync_branch(
                     repo, target, branch, push_changes=push_changes, token=token, evidence=evidence
                 )
@@ -191,7 +191,9 @@ def run_sync(
                     }
                 )
                 failed = True
-                break  # later branches of this destination depend on the earlier ones
+                if branch == "workflows":
+                    break  # Both image branches depend on the reusable workflows.
+                continue
             log(
                 f"edbfi/{target} {branch}: {result['status']} ({result['candidate'][:7]} on "
                 + f"{TARGETS[target][0]}@{result['hotio'][:7]})"
