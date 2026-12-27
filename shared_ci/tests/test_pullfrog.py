@@ -79,6 +79,12 @@ class SyncPullfrogTest(unittest.TestCase):
         self.assertEqual(self.sync().returncode, 0)
         self.assertEqual(self.workflow.read_text(), local)
 
+    def test_missing_or_empty_license_is_drift(self) -> None:
+        for header in ("", "# SPDX-License-Identifier: \n"):
+            with self.subTest(header=header):
+                self.write(header + TEMPLATE.partition("\n")[2])
+                self.assertEqual(self.sync("--check").returncode, 1)
+
     def test_check_reports_whatever_sync_would_rewrite(self) -> None:
         sha = TEMPLATE.split("pullfrog/pullfrog@")[1][:40]
         self.write(pinned(TEMPLATE, f"pullfrog/pullfrog@{sha} # v0.0.1"))

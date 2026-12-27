@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Copy the central Pullfrog workflow into local checkouts, or check for drift.
 
-Action pins (`uses: owner/repo@<sha> # vX.Y.Z`) are not drift: Dependabot moves
-them independently. A copy keeps any pin newer than the template's and takes
-the template's otherwise.
+Copies keep their existing SPDX identifier and any newer action pins.
+The drift check ignores pin differences and reports missing or empty SPDX headers.
 """
 
 import argparse
@@ -31,7 +30,7 @@ def version(match: re.Match[str]) -> tuple[int, ...]:
 
 
 def merge(template: str, target: str) -> tuple[str, list[str]]:
-    """Return the template with each newer target pin kept, and the pin differences."""
+    """Keep the target's license and newer pins, and report pin differences."""
     # A template refresh must not relicense an existing workflow.
     header = "# SPDX-License-Identifier: "
     line = target.partition("\n")[0].rstrip("\r")
