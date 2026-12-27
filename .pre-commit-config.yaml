@@ -91,7 +91,7 @@ repos:
         entry: uv run --isolated --locked --no-dev --python 3.14 python -m unittest discover -s hooks -p test_*.py
         language: system
         pass_filenames: false
-        files: ^(hooks/|templates/|pyproject\.toml|\.pre-commit-hooks\.yaml)
+        files: ^(hooks/|templates/|pyproject\.toml|uv\.lock|\.pre-commit-hooks\.yaml)
       - id: check-peers-tests
         name: check-peers tests
         entry: bun test hooks/check-peers.test.ts
@@ -108,4 +108,4 @@ repos:
         entry: uv run --locked python -m unittest discover -s tools -t .
         language: system
         pass_filenames: false
-        files: ^(tools/|templates/|\.github/workflows/|\.github/dependabot\.yml|\.prekignore|pyproject\.toml)
+        files: ^(tools/|templates/|\.github/workflows/|\.github/dependabot\.yml|\.prekignore|pyproject\.toml|uv\.lock)

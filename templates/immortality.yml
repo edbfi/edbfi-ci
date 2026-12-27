@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copy as .github/workflows/immortality.yml.
+# Choose a distinct off-hour minute for each repository.
 # GitHub disables scheduled workflows in a public repository after 60 days
 # without activity. Once a month this job re-enables this repository's
 # workflows with a personal token (github.token cannot), which resets that

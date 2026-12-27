@@ -118,7 +118,7 @@ def run(
 
 
 class TemplateContractTest(unittest.TestCase):
-    def test_python_selection(self) -> None:
+    def test_ci_job_bootstrap(self) -> None:
         installs: set[str] = set()
         for path in CI_WORKFLOWS:
             jobs = mapping(load(path)["jobs"])
