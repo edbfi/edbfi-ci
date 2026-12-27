@@ -100,7 +100,7 @@ class CIWorkflowTest(unittest.TestCase):
                         )
                         self.assertIn("uv export --locked --all-groups", runs[-1])
                         self.assertIn(
-                            'uvx --python "$(cat .python-version)" pip-audit '
+                            'uvx --managed-python --python "$(cat .python-version)" pip-audit '
                             + '--require-hashes --disable-pip -r "$requirements"',
                             runs[-1],
                         )
