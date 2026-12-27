@@ -11,6 +11,24 @@ IMMORTALITY = ROOT / "base-image/immortality.yml"
 LOGO = ROOT / "assets/base-image.svg"
 
 INIT_SETUP = "root/etc/s6-overlay/s6-rc.d/init-setup/run"
+BUILD = ".github/workflows/build-on-call.yml"
+UPDATE = ".github/workflows/update-on-call.yml"
+
+# Base images have no app version. Validate declared pins and all lookup
+# results, including compound versions such as qFlood's two-part version.
+CHECK_PINS = rb"""          jq -e '
+            def pins:
+              (keys[] | select(endswith("__command")) | rtrimstr("__command")),
+              (keys[] | select(. == "version" or . == "upstream_tag_sha"));
+            reduce pins as $key (.;
+              if .[$key] | type == "string" and test("^[^[:space:]]+$") then .
+              else error("Missing \($key) in meta.json") end
+              | if .[$key] | test("(^|[-_/])v?null($|[-_/])|^[-/]|[-/]$|_v/|-_v") then
+                  error("Invalid \($key) in meta.json")
+                else . end)
+          '"""
+VERSION = b"          VERSION=$(jq -r '.version // empty' < meta.json)\n"
+
 # (path, Hotio's text, edbfi's text). Every occurrence is replaced and at least
 # one must exist, so a changed Hotio layout stops the sync instead of
 # publishing a half-adapted branch.
@@ -28,9 +46,54 @@ CALLER_EDITS = (
 )
 WORKFLOWS_EDITS = (
     (
-        ".github/workflows/build-on-call.yml",
-        b"https://hotio.dev/containers/",
-        b"https://web.edb.fi/containers/",
+        BUILD,
+        # Only the page slug loses -docker. Keep repository and image identities.
+        rb'''          echo "meta-docs-url=https://hotio.dev/containers/${REPOSITORY/${REPOSITORY_OWNER}\//}" >> $GITHUB_OUTPUT''',
+        b'''          DOCS=${REPOSITORY##*/}
+          echo "meta-docs-url=https://web.edb.fi/containers/${DOCS%-docker}" >> $GITHUB_OUTPUT''',
+    ),
+    (
+        BUILD,
+        b'''            WEB_FILE="docs/containers/${IMAGE}.md"
+            JSON_FILE="docs/containers/${IMAGE}-tags.json"''',
+        b'''            IMAGE=${IMAGE%-docker}
+            WEB_FILE="docs/containers/${IMAGE}.md"
+            JSON_FILE="docs/containers/${IMAGE}-tags.json"''',
+    ),
+    (
+        BUILD,
+        VERSION,
+        CHECK_PINS + b" < meta.json > /dev/null\n" + VERSION,
+    ),
+    # Stage metadata in memory so Hotio can still refresh packages against
+    # the last good pins if a lookup fails.
+    (
+        UPDATE,
+        b"""          while read -r line; do
+            key="${line%%=*}"
+            key="${key%__command}"
+            command="${line#*=}"
+            value=$(eval "${command}")
+            json=$(cat meta.json)
+            jq --sort-keys --arg key "$key" --arg value "$value" '.[$key] = $value' <<< "${json}" > meta.json
+            echo "Result: [${key}] [${value}]"
+          done < <(jq -r 'to_entries[] | [(.key),.value] | join("=")' < meta.json | grep '__command')
+""",
+        b"""          trap 'echo "::warning file=meta.json::Metadata refresh failed. Keeping previous pins." >&2' ERR
+          json=$(cat meta.json)
+          commands=$(jq -r 'keys_unsorted[] | select(endswith("__command"))' <<< "$json")
+          while read -r lookup; do
+            [[ -n "$lookup" ]] || continue
+            key="${lookup%__command}"
+            command=$(jq -er --arg lookup "$lookup" '.[$lookup] | strings' <<< "$json")
+            value=$(eval "${command}" < /dev/null)
+            json=$(jq --sort-keys --arg key "$key" --arg value "$value" '.[$key] = $value' <<< "$json")
+            echo "Result: [${key}] [${value}]"
+          done <<< "$commands"
+""" + CHECK_PINS + b""" <<< "$json" > /dev/null
+          trap - ERR
+          printf '%s\\n' "$json" > meta.json
+""",
     ),
     (
         ".github/workflows/maintenance.yml",

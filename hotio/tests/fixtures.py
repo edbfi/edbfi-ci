@@ -38,16 +38,45 @@ jobs:
     uses: hotio/base/.github/workflows/update-on-call.yml@workflows
     secrets: inherit
 """
-BUILD_ON_CALL = b"""name: build-on-call
+BUILD_ON_CALL = rb"""name: build-on-call
 on:
   workflow_call:
 jobs:
   build:
     steps:
-      - run: echo "meta-docs-url=https://hotio.dev/containers/${NAME}" >> $GITHUB_OUTPUT
+      - run: |
+          VERSION=$(jq -r '.version // empty' < meta.json)
+          echo "meta-docs-url=https://hotio.dev/containers/${REPOSITORY/${REPOSITORY_OWNER}\//}" >> $GITHUB_OUTPUT
+  tags:
+    steps:
+      - with:
+          command: |
+            IMAGE=$(basename "${REPOSITORY}")
+            WEB_FILE="docs/containers/${IMAGE}.md"
+            JSON_FILE="docs/containers/${IMAGE}-tags.json"
   notify:
     steps:
       - run: curl "${DISCORD_WEBHOOK}"
+"""
+UPDATE_ON_CALL = b"""name: update-on-call
+on:
+  workflow_call:
+jobs:
+  update:
+    steps:
+      - name: Update meta.json
+        continue-on-error: true
+        shell: bash -eo pipefail {0}
+        run: |
+          while read -r line; do
+            key="${line%%=*}"
+            key="${key%__command}"
+            command="${line#*=}"
+            value=$(eval "${command}")
+            json=$(cat meta.json)
+            jq --sort-keys --arg key "$key" --arg value "$value" '.[$key] = $value' <<< "${json}" > meta.json
+            echo "Result: [${key}] [${value}]"
+          done < <(jq -r 'to_entries[] | [(.key),.value] | join("=")' < meta.json | grep '__command')
 """
 MAINTENANCE = b"""name: maintenance
 jobs:
@@ -156,6 +185,7 @@ def seed_github(github: Path) -> None:
             ".github/workflows/call-build.yml": CALL_BUILD,
             ".github/workflows/call-update.yml": CALL_UPDATE,
             ".github/workflows/build-on-call.yml": BUILD_ON_CALL,
+            ".github/workflows/update-on-call.yml": UPDATE_ON_CALL,
             ".github/workflows/maintenance.yml": MAINTENANCE,
             "renovate.json": b"{}\n",
             "LICENSE": b"GPL\n",

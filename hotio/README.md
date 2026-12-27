@@ -42,5 +42,5 @@ Copy both edbfi callers byte for byte. Only `uses:` differs from Hotio, targetin
 
 - Review `__command` entries before `./build.sh update`. Reject empty, `null` or `*-null` pins. Run `./build.sh amd64` and `./build.sh arm64` on suitable hosts. Test startup, `test_url` and persistence.
 - Verify write-default `GITHUB_TOKEN`, `PERSONAL_TOKEN` (`edbfi-hotio-container-sync`), `IMMORTALITY_TOKEN` and `DISCORD_WEBHOOK`.
-- The tag writer expects `tags-table-body` in `docs/containers/<repo>.md`. The current Obzorarr, Otpravkarr and Zondarr pages omit `-docker` and miss tag updates.
+- For a listed image, keep `tags-table-body` in `docs/containers/<app>.md`. Omit the final `-docker` only from documentation paths. Keep it in GitHub and GHCR names.
 - **Compare each channel’s tree with its recorded source commit. Justify every difference.**

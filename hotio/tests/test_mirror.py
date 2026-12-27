@@ -2,12 +2,17 @@
 import base64
 import contextlib
 import io
+import json
 import os
 import subprocess
 import tempfile
 import unittest
+from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 from unittest import mock
+
+import yaml
 
 from hotio import mirror
 from hotio.mirror import base_image, sync
@@ -37,6 +42,100 @@ def setUpModule() -> None:
         del os.environ[name]
     MirrorFixture.seed = Path(unittest.enterModuleContext(tempfile.TemporaryDirectory()))
     seed_github(MirrorFixture.seed)
+
+
+class PinTests(MirrorFixture):
+    def steps(self, job: str) -> list[dict[str, str]]:
+        _, failed = self.sync("base-image:workflows")
+        self.assertFalse(failed)
+        data = show(self.dest, "workflows", f".github/workflows/{job}-on-call.yml")
+        return cast(
+            list[dict[str, str]],
+            yaml.load(data, Loader=yaml.BaseLoader)["jobs"][job]["steps"],
+        )
+
+    def run_step(self, script: str, meta: Mapping[str, str | None], *, success: bool) -> bytes:
+        path = self.root / "meta.json"
+        original = json.dumps(meta)
+        _ = path.write_text(original)
+        result = subprocess.run(
+            ["bash", "-eo", "pipefail", "-c", script],
+            cwd=self.root,
+            env={
+                "PATH": os.environ["PATH"],
+                "GITHUB_OUTPUT": str(self.root / "output"),
+                "REPOSITORY": "edbfi/obzorarr-docker",
+            },
+            capture_output=True,
+        )
+        self.assertEqual(result.returncode == 0, success, result.stderr)
+        if not success:
+            self.assertEqual(path.read_text(), original)
+        return result.stderr
+
+    def test_docs_and_tag_writer_use_the_same_page(self) -> None:
+        _ = self.run_step(self.steps("build")[0]["run"], {"version": "1.0"}, success=True)
+        self.assertIn(
+            "meta-docs-url=https://web.edb.fi/containers/obzorarr",
+            (self.root / "output").read_text().splitlines(),
+        )
+        workflow = show(self.dest, "workflows", ".github/workflows/build-on-call.yml")
+        command = cast(
+            str, yaml.load(workflow, Loader=yaml.BaseLoader)["jobs"]["tags"]["steps"][0]["with"]["command"]
+        )
+        paths = self.run_step(command + 'echo "$WEB_FILE $JSON_FILE" >&2', {}, success=True)
+        self.assertEqual(paths.strip(), b"docs/containers/obzorarr.md docs/containers/obzorarr-tags.json")
+
+    def test_build_requires_a_version_only_when_declared(self) -> None:
+        script = self.steps("build")[0]["run"]
+        for value in (None, "", " \t", "null", "release-null", "--4.20.1"):
+            with self.subTest(value=value):
+                _ = self.run_step(script, {"version": value}, success=False)
+        _ = self.run_step(script, {"version__command": "echo 1"}, success=False)
+        _ = self.run_step(script, {"version_s6": "3.2.3.2"}, success=True)
+
+    def test_failed_lookup_preserves_metadata(self) -> None:
+        update = self.steps("update")[0]
+        for key, command in (
+            ("version", "false | echo 1"),
+            ("version", "true"),
+            ("version", "echo '  '"),
+            ("version", "echo null--4.20.1"),
+            ("version_lib1", "echo null"),
+            ("version_lib2", "echo release-5.3.2_vnull/0"),
+            ("version_lib2", "echo release-5.3.2_v/0"),
+            ("version_lib2", "echo release-5.3.2_v1.2.20/"),
+            ("version_lib2", "echo release-_v1.2.20/0"),
+            ("upstream_tag_sha", "echo alpinevpn-"),
+            ("upstream_tag_sha", "echo alpinevpn-null"),
+        ):
+            with self.subTest(key=key, command=command):
+                error = self.run_step(
+                    update["run"],
+                    {
+                        "first__command": "cat >/dev/null && echo changed",
+                        key: "old",
+                        key + "__command": command,
+                    },
+                    success=False,
+                )
+                self.assertIn(b"::warning file=meta.json::", error)
+
+    def test_update_accepts_versionless_bases_and_first_stable_release(self) -> None:
+        script = self.steps("update")[0]["run"]
+        _ = self.run_step(script, {"version_s6__command": "echo 3.2.3.2"}, success=True)
+        meta = {
+            "upstream_tag_sha__command": "echo alpinevpn-1234567",
+            "version": "null",
+            "version__command": "false",
+        }
+        _ = self.run_step(script, meta, success=False)
+        meta["version__command"] = "echo 1.0.0"
+        _ = self.run_step(script, meta, success=True)
+        self.assertEqual(
+            json.loads((self.root / "meta.json").read_text()),
+            {**meta, "version": "1.0.0", "upstream_tag_sha": "alpinevpn-1234567"},
+        )
 
 
 class BaseImageTests(MirrorFixture):
@@ -101,7 +200,6 @@ class BaseImageTests(MirrorFixture):
         _ = self.sync("base-image:workflows")
         top = head(self.dest, "workflows")
         build = show(self.dest, top, ".github/workflows/build-on-call.yml")
-        self.assertIn(b"https://web.edb.fi/containers/${NAME}", build)
         self.assertIn(b"  notify:", build)
         self.assertNotIn(b"permissions", build)
         maintenance = show(self.dest, top, ".github/workflows/maintenance.yml")
@@ -133,6 +231,7 @@ class BaseImageTests(MirrorFixture):
                     "M\t.github/workflows/call-build.yml",
                     "M\t.github/workflows/call-update.yml",
                     "M\t.github/workflows/maintenance.yml",
+                    "M\t.github/workflows/update-on-call.yml",
                     "A\t.github/workflows/immortality.yml",
                     "A\t.github/workflows/pullfrog.yml",
                     "A\tREADME.md",
