@@ -19,6 +19,8 @@ where = ["shared_ci/hooks"]
 include = ["edbfi_hooks"]
 
 [dependency-groups]
+# Install only the locked runtime dependency when running the hook from source.
+hook = ["PyYAML"]
 dev = [
     "basedpyright>=1.40.3",
     "types-PyYAML>=6.0.12",

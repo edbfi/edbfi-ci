@@ -16,7 +16,7 @@ class HookConsumerTest(unittest.TestCase):
         filename = ".github/workflows/check jobs.yml"
         workflow = consumer / filename
         workflow.parent.mkdir(parents=True)
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
         env["PREK_HOME"] = str(root / "prek cache")
         _ = subprocess.run(["git", "init", "-q"], cwd=consumer, env=env, check=True)
 
@@ -44,6 +44,10 @@ class HookConsumerTest(unittest.TestCase):
         EnvBuilder().create(venv)
         before = set(venv.rglob("*"))
         env.update(
+            UV_NO_PROJECT="1",
+            UV_NO_SYNC="1",
+            UV_PYTHON_PREFERENCE="only-system",
+            UV_NO_MANAGED_PYTHON="1",
             UV_PROJECT=str(consumer),
             UV_PROJECT_ENVIRONMENT=str(venv),
             UV_WORKING_DIR=str(root),

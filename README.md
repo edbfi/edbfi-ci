@@ -38,7 +38,7 @@ The [Hotio family](hotio/README.md) keeps Hotio’s CI. This repository maintain
 
 ## Local checks
 
-`privileged-jobs` needs `uv` on PATH. It runs on uv-managed Python 3.15 independently of the consumer's Python version. `check-peers` needs only Bun.
+`privileged-jobs` needs prek 0.5.0 or newer and `uv` on PATH. It uses uv-managed Python 3.15 independently of the consumer’s environment. `check-peers` needs only Bun.
 
 ```sh
 uv sync --locked

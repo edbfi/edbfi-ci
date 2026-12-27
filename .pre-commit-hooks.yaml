@@ -1,7 +1,17 @@
 - id: privileged-jobs
   name: Check privileged workflow jobs
-  entry: shared_ci/hooks/run_privileged_jobs.py
-  language: script
+  entry: >-
+    uv run --no-config --frozen --only-group hook --python 3.15
+    --isolated --project "{hook_repo}" --directory .
+    python -I "{hook_repo}/shared_ci/hooks/edbfi_hooks/privileged_jobs.py"
+  language: system
+  minimum_prek_version: "0.5.0"
+  env:
+    UV_MANAGED_PYTHON: "0"
+    UV_NO_MANAGED_PYTHON: "0"
+    UV_PYTHON_PREFERENCE: only-managed
+    UV_NO_PROJECT: "0"
+    UV_NO_SYNC: "0"
   files: ^\.github/workflows/[^/]+\.ya?ml$
 
 - id: check-peers

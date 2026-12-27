@@ -27,6 +27,9 @@ dev = [
     { name = "basedpyright" },
     { name = "types-pyyaml" },
 ]
+hook = [
+    { name = "pyyaml" },
+]
 
 [package.metadata]
 requires-dist = [{ name = "pyyaml", specifier = ">=6.0.3" }]
@@ -36,6 +39,7 @@ dev = [
     { name = "basedpyright", specifier = ">=1.40.3" },
     { name = "types-pyyaml", specifier = ">=6.0.12" },
 ]
+hook = [{ name = "pyyaml" }]
 
 [[package]]
 name = "nodejs-wheel-binaries"
