@@ -540,10 +540,17 @@ class CommandTests(MirrorFixture):
 
     def test_sync_without_token_fails_clearly(self) -> None:
         before = head(self.dest, "workflows")
-        code, err = self.run_main("sync")
+        code, err = self.run_main("sync", "--branches", "base-image:workflows")
         self.assertEqual(code, 1)
         self.assertIn("::error::HOTIO_MIRROR_SYNC_TOKEN is not set", err)
         self.assertEqual(head(self.dest, "workflows"), before)
+
+    def test_live_sync_requires_explicit_targets(self) -> None:
+        for value in ("", " \t", "\u00a0", "\u202f"):
+            with self.subTest(value=value):
+                code, err = self.run_main("sync", "--branches", value)
+                self.assertEqual(code, 1)
+                self.assertIn("Specify --branches", err)
 
     def test_summary_needs_no_evidence_folder(self) -> None:
         summary = self.root / "summary.md"
@@ -626,13 +633,14 @@ class CommandTests(MirrorFixture):
             contextlib.redirect_stderr(io.StringIO()),
             contextlib.redirect_stdout(io.StringIO()),
         ):
-            for args in (["watch"], ["sync", "--dry-run"], ["sync"]):
+            publish = ["sync", "--branches", "base-image:workflows"]
+            for args in (["watch"], ["sync", "--dry-run"], publish):
                 commands.clear()
                 code = main([*args, "--workdir", str(self.work), "--github", str(self.github)])
                 self.assertEqual(code, 0)
                 self.assertIn("ls-remote", commands)
                 self.assertIn("fetch", commands)
-                self.assertEqual("push" in commands, args == ["sync"])
+                self.assertEqual("push" in commands, args == publish)
 
     def test_local_checkout_and_push_hooks_are_disabled(self) -> None:
         repo = self.work / "base-image"

@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     _ = watch.add_argument("--github-output", type=Path, help="append branches=<list> to this file")
     sync = sub.add_parser("sync", help="rebuild and push the selected branches")
     _ = sync.add_argument(
-        "--branches", default="", help="space-separated; empty means all: " + " ".join(ALL)
+        "--branches", default="", help="required to publish, empty previews all: " + " ".join(ALL)
     )
     _ = sync.add_argument("--dry-run", action="store_true", help="build and compare, never push")
     _ = sync.add_argument(
@@ -57,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
                     with opts.github_output.open("a") as handle:
                         _ = handle.write(f"branches={' '.join(due)}\n")
                 return 0
+            if not opts.dry_run and not opts.branches.strip():
+                raise SyncError("Specify --branches to publish, or use --dry-run to preview all.")
             selection = parse_selection(opts.branches)
             token = None if opts.dry_run else os.environ.get("HOTIO_MIRROR_SYNC_TOKEN")
             if not opts.dry_run and not token:
