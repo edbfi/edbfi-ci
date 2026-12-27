@@ -603,6 +603,16 @@ class CommandTests(MirrorFixture):
         self.assertIn("has no branch workflows", err)
         self.assertEqual(output.read_text(), "branches=website:master\n")
 
+    def test_missing_image_branch_keeps_other_images_eligible(self) -> None:
+        _ = git(self.hotio, "update-ref", "-d", "refs/heads/alpinevpn")
+        output = self.root / "output"
+        code, err = self.run_main("watch", "--github-output", str(output))
+        self.assertEqual(code, 1)
+        self.assertIn("has no branch alpinevpn", err)
+        self.assertEqual(
+            output.read_text(), "branches=base-image:workflows base-image:noblevpn website:master\n"
+        )
+
     def test_token_only_reaches_push_through_the_environment(self) -> None:
         token = "test-token"
         basic = base64.b64encode(b"x-access-token:" + token.encode()).decode()
