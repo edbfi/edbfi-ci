@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: Watch Hotio
 on:
-  schedule: [{ cron: "37 */6 * * *" }]
+  schedule: [{ cron: "31 3,9,15,21 * * *" }]
   workflow_dispatch:
 permissions: {}
 concurrency:
