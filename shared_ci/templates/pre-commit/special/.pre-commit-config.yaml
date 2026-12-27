@@ -54,6 +54,7 @@ repos:
     hooks:
       - id: python-tests
         name: Python tooling tests
+        # Keep active interpreters out and avoid --managed-python conflicts with inherited preferences.
         env:
           VIRTUAL_ENV: ""
           CONDA_PREFIX: ""
