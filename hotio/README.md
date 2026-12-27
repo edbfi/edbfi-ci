@@ -21,7 +21,7 @@ On its hourly schedule, `call-update.yml` checks app versions, [base tags](https
 
 Every six hours, `watch-hotio.yml` checks for upstream and local changes, ignoring bot-only updates. Each sync builds one edbfi commit on Hotio’s head, skips identical trees and uses a lease to avoid overwriting concurrent bot updates. Changed upstream text stops the affected adaptation.
 
-- Run `uv run --locked python -m hotio.mirror watch` to list due branches. Preview one with `uv run --locked python -m hotio.mirror sync --dry-run --branches base-image:workflows`. An empty selection rebuilds all four, including image branches.
+- Run `uv run --locked python -m hotio.mirror watch` to list due branches. Preview one with `uv run --locked python -m hotio.mirror sync --dry-run --branches base-image:workflows`. An empty preview compares all four. Bot-only package drift can show as `would push`. For live runs, select only branches listed by `watch`.
 - Edit [the overlay](website/overlay) at the published paths. Container pages define the inventory. Keep navigation, index links and logos aligned. Tag JSON and rendered tables come from the live mirror.
 - After either shared template changes, run `uv run --locked python -m hotio.check_workflows` with authenticated `gh`. Review pin differences separately. Update copies during an authorised release.
 
@@ -42,5 +42,5 @@ Copy both edbfi callers byte for byte. Only `uses:` differs from Hotio, targetin
 
 - Review `__command` entries before `./build.sh update`. Reject empty, `null` or `*-null` pins. Run `./build.sh amd64` and `./build.sh arm64` on suitable hosts. Test startup, `test_url` and persistence.
 - Verify write-default `GITHUB_TOKEN`, `PERSONAL_TOKEN` (`edbfi-hotio-container-sync`), `IMMORTALITY_TOKEN` and `DISCORD_WEBHOOK`.
-- For listed images, keep `tags-table-body` in `docs/containers/<app>-docker.md`. A missing page silently skips tag updates.
+- The tag writer expects `tags-table-body` in `docs/containers/<repo>.md`. The current Obzorarr, Otpravkarr and Zondarr pages omit `-docker` and miss tag updates.
 - **Compare each channel’s tree with its recorded source commit. Justify every difference.**

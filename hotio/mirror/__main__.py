@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise SyncError(
                     "HOTIO_MIRROR_SYNC_TOKEN is not set. Add a personal access token with Contents and "
                     + "Workflows read/write on edbfi/base-image and edbfi/website as the "
-                    + "Actions secret HOTIO_MIRROR_SYNC_TOKEN of edbfi/edbfi-ci."
+                    + "hotio-sync environment secret HOTIO_MIRROR_SYNC_TOKEN in edbfi/edbfi-ci."
                 )
             evidence = opts.evidence or (Path(temp) / "evidence" if opts.summary else None)
             results, failed = run_sync(

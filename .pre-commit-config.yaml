@@ -44,7 +44,7 @@ repos:
         alias: actionlint-templates
         name: Lint workflow templates
         entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py actionlint
-        files: ^shared_ci/templates/workflows/.*\.ya?ml$
+        files: ^(shared_ci/templates/workflows/.*|hotio/(base-image/immortality|pullfrog))\.ya?ml$
         types: [file]
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
@@ -56,7 +56,7 @@ repos:
         name: Audit workflow and Dependabot templates
         entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py zizmor
         args: []
-        files: ^shared_ci/templates/(workflows|dependabot)/.*\.ya?ml$
+        files: ^(shared_ci/templates/(workflows|dependabot)/.*|hotio/(base-image/immortality|pullfrog))\.ya?ml$
         types: [file]
 
   - repo: local
@@ -83,7 +83,7 @@ repos:
         name: Check privileged workflow jobs
         entry: uv run --locked python shared_ci/hooks/edbfi_hooks/privileged_jobs.py
         language: system
-        files: ^(\.github/workflows/[^/]+|shared_ci/templates/workflows/.*)\.ya?ml$
+        files: ^(\.github/workflows/[^/]+|shared_ci/templates/workflows/.*|hotio/(base-image/immortality|pullfrog))\.ya?ml$
       - id: validate-hook-templates
         name: Validate hook templates
         entry: prek validate-config

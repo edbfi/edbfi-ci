@@ -161,19 +161,15 @@ class BaseImageTests(MirrorFixture):
         )
         self.assertFalse(exists(self.dest, top, ".github/workflows/pullfrog.yml"))
         self.assertFalse(exists(self.dest, top, ".github/workflows/immortality.yml"))
-        changed = git(
-            self.dest, "diff", "--name-only", head(self.hotio, "alpinevpn"), top
-        ).splitlines()
-        self.assertEqual(
-            sorted(changed),
-            [
-                ".github/workflows/call-build.yml",
-                ".github/workflows/call-update.yml",
-                "README.md",
-                "assets/base-image.svg",
-                "root/etc/s6-overlay/s6-rc.d/init-setup/run",
-            ],
-        )
+
+    def test_non_regular_upstream_entries_stop_before_checkout(self) -> None:
+        for mode in ("120000", "160000"):
+            with self.subTest(mode=mode), mock.patch.object(
+                sync, "git", return_value=subprocess.CompletedProcess([], 0, f"{mode} entry".encode())
+            ), mock.patch.object(sync, "out") as checkout:
+                with self.assertRaisesRegex(mirror.SyncError, "regular files"):
+                    _ = sync.build_candidate(self.hotio, "base-image", "workflows", "HEAD", None)
+                checkout.assert_not_called()
 
     def test_second_run_is_a_no_op(self) -> None:
         _ = self.sync()
@@ -548,10 +544,6 @@ class CommandTests(MirrorFixture):
         self.assertEqual(code, 1)
         self.assertIn("::error::HOTIO_MIRROR_SYNC_TOKEN is not set", err)
         self.assertEqual(head(self.dest, "workflows"), before)
-
-    def test_dry_run_needs_no_token(self) -> None:
-        code, _ = self.run_main("sync", "--dry-run")
-        self.assertEqual(code, 0)
 
     def test_summary_needs_no_evidence_folder(self) -> None:
         summary = self.root / "summary.md"

@@ -5,7 +5,7 @@ on:
     inputs:
       branches:
         type: string
-        description: Space-separated targets (base-image:workflows base-image:alpinevpn base-image:noblevpn website:master). Empty selects all.
+        description: Space-separated targets (base-image:workflows base-image:alpinevpn base-image:noblevpn website:master). Empty previews all. Name branches to publish.
         default: ''
       dry_run:
         type: boolean
@@ -17,6 +17,14 @@ concurrency:
   group: sync-hotio-${{ inputs.dry_run && 'preview' || 'publish' }}
   cancel-in-progress: false
 jobs:
+  disabled:
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run && vars.HOTIO_SYNC_ENABLED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "::error::Set HOTIO_SYNC_ENABLED to true before publishing mirrors."
+          exit 1
   preview:
     if: github.ref == 'refs/heads/main' && inputs.dry_run
     runs-on: ubuntu-latest
@@ -40,6 +48,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Require explicit publication targets
+        env: { BRANCHES: "${{ inputs.branches }}" }
+        run: |
+          if [[ ! "$BRANCHES" =~ [^[:space:]] ]]; then
+            echo "::error::Select the branches to publish. Leave branches empty only for a preview."
+            exit 1
+          fi
       # This repository is public: an anonymous fetch of the triggering commit
       # needs no credential, and nothing is written to .git/config.
       - name: Fetch this repository at the triggering commit

@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PULLFROG = ROOT.parent / ".github/workflows/pullfrog.yml"
+# Keep the deployed copy stable until the mirror handover is verified.
+PULLFROG = ROOT / "pullfrog.yml"
 OVERLAY = ROOT / "website/overlay"
 
 # The image branches call the reusable workflows, so sync workflows first.

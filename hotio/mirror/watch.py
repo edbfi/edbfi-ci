@@ -22,7 +22,7 @@ def needs_sync(repo: Path, target: str, branch: str) -> str | None:
         return None
     try:
         candidate = build_candidate(repo, target, branch, hotio_sha, dest_sha)
-    except (SyncError, ValueError) as error:
+    except (OSError, SyncError, ValueError) as error:
         return f"{reason}; the adaptations no longer apply: {error}"
     if tree_of(repo, candidate) == tree_of(repo, dest_sha):
         # A sync would skip the push; dispatching it would repeat on every watch.
@@ -59,7 +59,7 @@ def stale_reason(repo: Path, target: str, branch: str, hotio_sha: str, dest_sha:
             return f"the destination has a commit not made by the bot ({commit.split()[0][:7]})"
     try:
         rebuilt = build_candidate(repo, target, branch, base, sync_sha)
-    except (SyncError, ValueError) as error:
+    except (OSError, SyncError, ValueError) as error:
         return f"the adaptations no longer apply: {error}"
     if tree_of(repo, rebuilt) != tree_of(repo, sync_sha):
         return "the adaptations in edbfi/edbfi-ci changed since the last sync"

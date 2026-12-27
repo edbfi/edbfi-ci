@@ -55,6 +55,11 @@ def build_candidate(
 
     Website tag data and rendered tags tables are read from `dest_sha`.
     """
+    # Overlay writes must stay in the checkout. The four upstream trees contain
+    # only regular files, so require review before accepting links or submodules.
+    entries = git(repo, "ls-tree", "-rz", hotio_sha).stdout.split(b"\0")
+    if any(entry and not entry.startswith((b"100644 ", b"100755 ")) for entry in entries):
+        raise SyncError("Hotio layout changed: expected regular files only")
     with tempfile.TemporaryDirectory(prefix="mirror-") as temp:
         work = Path(temp) / "tree"
         _ = out(repo, "worktree", "add", "--quiet", "--detach", "--force", str(work), hotio_sha)
@@ -175,7 +180,7 @@ def run_sync(
                 result = sync_branch(
                     repo, target, branch, push_changes=push_changes, token=token, evidence=evidence
                 )
-            except (SyncError, ValueError) as error:
+            except (OSError, SyncError, ValueError) as error:
                 log(f"::error::edbfi/{target} {branch}: {error}")
                 results.append(
                     {

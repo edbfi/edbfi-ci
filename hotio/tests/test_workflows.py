@@ -29,7 +29,12 @@ class MirrorWorkflowsTest(unittest.TestCase):
         dispatch = mapping(mapping(sync["on"])["workflow_dispatch"])
         self.assertEqual(mapping(mapping(dispatch["inputs"])["dry_run"])["default"], "true")
         jobs = mapping(sync["jobs"])
-        self.assertEqual(set(jobs), {"preview", "sync"})
+        self.assertEqual(set(jobs), {"disabled", "preview", "sync"})
+        disabled = mapping(jobs["disabled"])
+        self.assertEqual(disabled["if"], MAIN + " && !inputs.dry_run && vars.HOTIO_SYNC_ENABLED != 'true'")
+        self.assertNotIn("environment", disabled)
+        self.assertFalse(has_secret(disabled))
+        self.assertIn("exit 1", str(disabled["steps"]))
         preview = mapping(jobs["preview"])
         self.assertEqual(preview["if"], MAIN + " && inputs.dry_run")
         self.assertNotIn("environment", preview)
@@ -40,6 +45,7 @@ class MirrorWorkflowsTest(unittest.TestCase):
         self.assertEqual(live["environment"], "hotio-sync")
         steps = live["steps"]
         assert isinstance(steps, list)
+        self.assertIn("[^[:space:]]", str(mapping(steps[0])["run"]))
         self.assertFalse(has_secret(steps[:-1]))
         self.assertEqual(
             mapping(mapping(steps[-1])["env"])["HOTIO_MIRROR_SYNC_TOKEN"],
@@ -64,7 +70,7 @@ class MirrorWorkflowsTest(unittest.TestCase):
         def bootstrap(name: str, job: str) -> list[Value]:
             steps = mapping(mapping(workflow(name)["jobs"])[job])["steps"]
             assert isinstance(steps, list)
-            return steps[:2]
+            return steps[1:3] if job == "sync" else steps[:2]
 
         self.assertEqual(bootstrap("sync-hotio.yml", "sync"), bootstrap("bun-maintenance.yml", "apply"))
 
