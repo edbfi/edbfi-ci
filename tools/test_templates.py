@@ -720,8 +720,11 @@ class BiomePatchTest(ScriptTest):
                 "GITHUB_RUN_ID": "123",
                 "FIXTURE_ORIGIN": str(self.origin),
                 "REAL_GIT": GIT,
-                "GIT_LOG": str(self.root / "git.log"),
-                "RACE_SHA": "",
+                # Git redirects the workflow's remote to this fixture without a wrapper.
+                "GIT_ALLOW_PROTOCOL": "file",
+                "GIT_CONFIG_COUNT": "1",
+                "GIT_CONFIG_KEY_0": f"url.{self.origin}.insteadOf",
+                "GIT_CONFIG_VALUE_0": f"https://github.com/{self.env['GITHUB_REPOSITORY']}.git",
             }
         )
         self.executable(
@@ -732,21 +735,6 @@ case "$1" in
   run) for destination; do :; done; cp -R "$RUNNER_TEMP/artifact/." "$destination/" ;;
   *) exit 1 ;;
 esac
-""",
-        )
-        self.executable(
-            "git",
-            """#!/usr/bin/env python3
-import json, os, subprocess, sys
-args = sys.argv[1:]
-with open(os.environ["GIT_LOG"], "a") as stream:
-    stream.write(json.dumps(args) + "\\n")
-if "remote" in args and "add" in args:
-    args[-1] = os.environ["FIXTURE_ORIGIN"]
-if "push" in args and os.environ["RACE_SHA"]:
-    subprocess.run([os.environ["REAL_GIT"], "--git-dir=" + os.environ["FIXTURE_ORIGIN"],
-        "update-ref", "refs/heads/dependabot/biome", os.environ["RACE_SHA"]], check=True)
-raise SystemExit(subprocess.call([os.environ["REAL_GIT"], *args]))
 """,
         )
 
@@ -768,6 +756,16 @@ raise SystemExit(subprocess.call([os.environ["REAL_GIT"], *args]))
     def test_valid_patch_commits_one_parent_without_checkout_or_saved_credentials(
         self,
     ) -> None:
+        log = self.root / "git-log"
+        log.mkdir()
+        self.executable(
+            "git",
+            r"""#!/bin/sh
+set -e
+printf '%s\0' "$@" > "$RUNNER_TEMP/git-log/$$"
+exec "$REAL_GIT" "$@"
+""",
+        )
         _ = (self.source / "biome.json").write_text('{"version": 2}\n')
         self.patch()
         result = self.apply()
@@ -785,8 +783,10 @@ raise SystemExit(subprocess.call([os.environ["REAL_GIT"], *args]))
             '{"version": 2}',
         )
         self.assertIn("sha=" + published, (self.root / "output").read_text())
-        for line in (self.root / "git.log").read_text().splitlines():
-            args = cast(list[str], json.loads(line))
+        calls = list(log.iterdir())
+        self.assertTrue(calls)
+        for call in calls:
+            args = call.read_text().removesuffix("\0").split("\0")
             self.assertEqual(args[:2], ["-c", "core.hooksPath=/dev/null"])
             self.assertNotIn("checkout", args)
             self.assertNotIn("config", args)
@@ -851,6 +851,18 @@ raise SystemExit(subprocess.call([os.environ["REAL_GIT"], *args]))
         _ = (self.source / "biome.json").write_text('{"version": 2}\n')
         self.patch()
         self.env["RACE_SHA"] = newer
+        self.executable(
+            "git",
+            """#!/bin/sh
+set -e
+for arg; do
+    if [ "$arg" = push ]; then
+        "$REAL_GIT" --git-dir="$FIXTURE_ORIGIN" update-ref "refs/heads/$HEAD_REF" "$RACE_SHA"
+    fi
+done
+exec "$REAL_GIT" "$@"
+""",
+        )
         result = self.apply()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("stale info", result.stderr)

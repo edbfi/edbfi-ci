@@ -14,34 +14,41 @@ ACTIONLINT_CONFIGS = {
 }
 
 
+def actionlint(source: Path, staging: Path) -> int:
+    command = ["actionlint"]
+    if config_name := ACTIONLINT_CONFIGS.get(source.name):
+        config = staging / ".github/actionlint.yaml"
+        templates = Path(__file__).resolve().parents[1] / "templates"
+        _ = shutil.copyfile(templates / config_name, config)
+        command += ["-config-file", str(config)]
+    command.append(".github/workflows/ci.yml")
+    return subprocess.run(command, cwd=staging, check=False).returncode
+
+
 def main() -> int:
     tool, *filenames = sys.argv[1:]
+    if tool not in ("actionlint", "zizmor"):
+        raise ValueError(f"unsupported linter: {tool}")
     failed = False
-    root = Path(__file__).resolve().parents[1]
-    for filename in filenames:
-        source = Path(filename).resolve()
-        with tempfile.TemporaryDirectory(prefix="edbfi-template-") as directory:
-            staging = Path(directory)
+    with tempfile.TemporaryDirectory(prefix="edbfi-template-") as directory:
+        targets: list[str] = []
+        for index, filename in enumerate(filenames):
+            source = Path(filename).resolve()
+            staging = Path(directory) / f"{index}-{source.name}"
             github = staging / ".github"
-            workflows = github / "workflows"
-            workflows.mkdir(parents=True)
             dependabot = source.name.startswith("dependabot.")
-            target = github / "dependabot.yml" if dependabot else workflows / "ci.yml"
+            target = github / ("dependabot.yml" if dependabot else "workflows/ci.yml")
+            target.parent.mkdir(parents=True)
             _ = shutil.copyfile(source, target)
-            command = [tool]
-            if tool == "actionlint":
-                if config_name := ACTIONLINT_CONFIGS.get(source.name):
-                    config = github / "actionlint.yaml"
-                    _ = shutil.copyfile(root / "templates" / config_name, config)
-                    command += ["-config-file", str(config)]
-                command.append(".github/workflows/ci.yml")
-            elif tool == "zizmor":
-                command += ["--offline", str(github)]
-            else:
-                raise ValueError(f"unsupported linter: {tool}")
             print(f"{tool}: {filename}", flush=True)
-            result = subprocess.run(command, cwd=staging, check=False)
-            failed |= result.returncode != 0
+            if tool == "actionlint":
+                failed |= actionlint(source, staging) != 0
+            else:
+                targets.append(str(target))
+        if targets:
+            # Without strict collection a malformed input can hide in a valid batch.
+            command = ["zizmor", "--offline", "--strict-collection", *targets]
+            failed = subprocess.run(command, cwd=directory, check=False).returncode != 0
     return int(failed)
 
 
