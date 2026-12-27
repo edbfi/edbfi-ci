@@ -17,6 +17,21 @@ import yaml
 type Value = str | list[Value] | dict[str, Value]
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
+CI_WORKFLOWS = (ROOT / ".github/workflows/ci.yml", *sorted(TEMPLATES.glob("ci-*.yml")))
+# Jobs in addition to ci-ok. Deriving these from the workflows would miss a dropped job.
+CI_JOBS = {
+    "ci.yml": {"audit"},
+    "ci-bun-pages.yml": {"checks", "smoke", "audit", "deploy"},
+    "ci-bun-web.yml": {"checks", "smoke", "audit"},
+    "ci-content-pages.yml": {"checks", "smoke", "deploy"},
+    "ci-content.yml": set[str](),
+    "ci-homebrew.yml": {"checks", "casks", "formulae"},
+    "ci-python.yml": {"checks", "smoke", "audit"},
+    "ci-rust.yml": {"checks", "tests", "smoke", "deny", "audit"},
+    "ci-shell.yml": {"checks", "smoke"},
+    "ci-special.yml": set[str](),
+    "ci-zig.yml": {"checks", "smoke"},
+}
 HOOK_TEMPLATES = sorted(TEMPLATES.glob("pre-commit/*/.pre-commit-config.yaml"))
 GIT = shutil.which("git") or "git"
 # Paths biome-migrate.yml's allowlist accepts, and paths it must not touch.
@@ -104,58 +119,88 @@ def run(
 
 class TemplateContractTest(unittest.TestCase):
     def test_python_selection(self) -> None:
-        paths = [*TEMPLATES.glob("ci-*.yml"), *ROOT.glob(".github/workflows/*.yml")]
-        for path in paths:
-            for name, value in mapping(load(path)["jobs"]).items():
-                job = mapping(value)
-                actions = [mapping(step) for step in items(job["steps"])]
-                for index, action in enumerate(actions):
-                    if not str(action.get("uses", "")).startswith(
-                        "astral-sh/setup-uv@"
-                    ):
-                        continue
-                    with self.subTest(path=path.name, job=name):
-                        inputs = mapping(action["with"])
-                        self.assertNotIn("python-version-file", inputs)
-                        reader = actions[index - 1]
+        for path in CI_WORKFLOWS:
+            jobs = mapping(load(path)["jobs"])
+            hooks = "checks" if "checks" in CI_JOBS[path.name] else "ci-ok"
+            project = path.name in {"ci.yml", "ci-python.yml"}
+            required = {hooks}
+            if project:
+                required.add("audit")
+            if path.name in {"ci-python.yml", "ci-zig.yml"}:
+                required.add("smoke")
+            for name in required:
+                with self.subTest(path=path.name, job=name):
+                    job = mapping(jobs[name])
+                    actions = list(map(mapping, items(job["steps"])))
+                    uses = [str(step.get("uses", "")).split("@")[0] for step in actions]
+                    runs = [str(step.get("run", "")) for step in actions]
+                    self.assertEqual(uses.count("astral-sh/setup-uv"), 1)
+                    setup = uses.index("astral-sh/setup-uv")
+                    self.assertLess(uses.index("actions/checkout"), setup)
+                    inputs = mapping(actions[setup]["with"])
+                    self.assertEqual(inputs["version"], "latest-known")
+                    self.assertEqual(inputs["require-checksums"], "true")
+                    self.assertNotIn("python-version-file", inputs)
+                    self.assertNotIn("python-version", inputs)
+                    for step in actions:
+                        self.assertNotIn("if", step)
+
+                    if name == hooks:
+                        self.assertEqual(uses.count("j178/prek-action"), 1)
+                        prek = uses.index("j178/prek-action")
+                        if path.name == "ci.yml":
+                            self.assertLess(uses.index("oven-sh/setup-bun"), prek)
                         self.assertEqual(
-                            inputs["python-version"],
-                            "${{ steps." + str(reader["id"]) + ".outputs.version }}",
+                            mapping(actions[prek]["with"])["extra-args"],
+                            "--all-files --hook-stage manual",
                         )
-                        defaults = mapping(
-                            mapping(job.get("defaults", {})).get("run", {})
+                    else:
+                        prek = len(actions)
+                    before_checks = runs[setup + 1 : prek]
+                    if not project:
+                        self.assertEqual(inputs["enable-cache"], "false")
+                        self.assertIn("uv python install 3.15", before_checks)
+                    elif name == "audit":
+                        self.assertEqual(
+                            mapping(mapping(job["defaults"])["run"])["working-directory"],
+                            "${{ matrix.dir }}",
                         )
-                        directory = str(
-                            reader.get(
-                                "working-directory", defaults.get("working-directory", ".")
-                            )
+                        self.assertIn("uv export --locked --all-groups", runs[-1])
+                        self.assertIn(
+                            'uvx --python "$(cat .python-version)" pip-audit '
+                            + '--require-hashes --disable-pip -r "$requirements"',
+                            runs[-1],
                         )
-                        directory = directory.replace("${{ matrix.dir }}", "backend")
-                        with tempfile.TemporaryDirectory() as tmp:
-                            root = Path(tmp)
-                            cwd = root / directory
-                            cwd.mkdir(parents=True, exist_ok=True)
-                            output = root / "output"
-                            version = cwd / ".python-version"
-                            for content in (None, "", "3.14\n"):
-                                if content is not None:
-                                    _ = version.write_text(content)
-                                result = run(
-                                    str(reader["run"]),
-                                    {"GITHUB_OUTPUT": str(output)},
-                                    cwd,
-                                )
-                                self.assertEqual(
-                                    result.returncode == 0,
-                                    content == "3.14\n",
-                                    result.stderr,
-                                )
-                            self.assertEqual(output.read_text(), "version=3.14\n")
+                    else:
+                        self.assertIn("uv sync --locked", before_checks)
+                        if path.name == "ci-python.yml" and name == hooks:
+                            self.assertIn("uv python install 3.15", before_checks)
+                    if project:
+                        self.check_project_install(before_checks[0])
+                    if name == "smoke":
+                        self.assertIn("uv build" if project else "zig build", before_checks)
+                        command = (
+                            "uv run --locked python scripts/smoke.py"
+                            if project
+                            else "uv run --no-project --python 3.15 python scripts/smoke.py"
+                        )
+                        self.assertEqual(runs[-1], command)
+
+    def check_project_install(self, command: str) -> None:
+        # uv would silently select a default interpreter without a project pin.
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = Path(tmp)
+            for content in (None, "", "\n", "3.14\n"):
+                if content is not None:
+                    _ = (cwd / ".python-version").write_text(content)
+                result = run('uv() { echo "$@"; }\n' + command, {}, cwd)
+                valid = content == "3.14\n"
+                self.assertEqual(result.returncode == 0, valid, result.stderr)
+                self.assertEqual(result.stdout, "python install\n" if valid else "")
 
     def test_ci_contracts(self) -> None:
-        templates = sorted(TEMPLATES.glob("ci-*.yml"))
-        self.assertGreaterEqual(len(templates), 10)
-        for path in templates:
+        self.assertEqual({path.name for path in CI_WORKFLOWS}, set(CI_JOBS))
+        for path in CI_WORKFLOWS:
             with self.subTest(path=path.name):
                 workflow = load(path)
                 self.assertEqual(workflow["permissions"], {})
@@ -164,30 +209,57 @@ class TemplateContractTest(unittest.TestCase):
                     set(events),
                     {"push", "pull_request", "schedule", "workflow_dispatch"},
                 )
-                self.assertNotIn("paths", mapping(events["push"]))
+                self.assertEqual(events["pull_request"], "")
+                self.assertEqual(events["push"], {"branches": ["main"]})
+                self.assertEqual(
+                    workflow["concurrency"],
+                    {
+                        "group": "${{ github.event_name == 'pull_request' && "
+                        + "format('ci-pr-{0}-{1}', github.event.pull_request.number, "
+                        + "github.event.pull_request.head.sha) || format('ci-{0}', github.sha) }}",
+                        "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+                    },
+                )
                 jobs = mapping(workflow["jobs"])
+                self.assertEqual(set(jobs), CI_JOBS[path.name] | {"ci-ok"})
                 gate = mapping(jobs["ci-ok"])
-                self.assertEqual(gate["if"], "always()")
-                expected = {
-                    name
-                    for name in jobs
-                    if name != "ci-ok"
-                    and not name.startswith("audit")
-                    and name != "deploy"
-                }
-                self.assertEqual(set(cast(list[str], gate["needs"])), expected)
+                self.assertNotIn("name", gate)
+                self.assertNotIn("strategy", gate)
+                expected = set(jobs) - {"ci-ok", "audit", "deploy"}
+                if expected:
+                    self.assertEqual(gate["if"], "always()")
+                    self.assertCountEqual(items(gate["needs"]), expected)
+                    (check,) = items(gate["steps"])
+                    self.assertNotIn("if", mapping(check))
+                    self.assertEqual(
+                        mapping(check)["env"],
+                        {"NEEDS": "${{ toJSON(needs) }}", "ALLOWED_SKIPS": ""},
+                    )
+                else:
+                    self.assertNotIn("if", gate)
+                    self.assertNotIn("needs", gate)
                 for name, value in jobs.items():
                     job = mapping(value)
                     self.assertIn("timeout-minutes", job)
-                    self.assertIn("permissions", job)
-                    if name.startswith("audit"):
+                    self.assertNotIn("continue-on-error", job)
+                    if name == "audit":
                         self.assertEqual(
                             job["if"], "github.event_name != 'pull_request'"
                         )
+                        self.assertNotIn("needs", job)
                     elif name not in {"ci-ok", "deploy"}:
                         self.assertNotIn("if", job)
+                    if name != "deploy":
+                        gate_only = name == "ci-ok" and bool(expected)
+                        self.assertEqual(
+                            job["permissions"], {} if gate_only else {"contents": "read"}
+                        )
                     for step in items(job["steps"]):
                         action = mapping(step)
+                        self.assertNotIn("continue-on-error", action)
+                        self.assertNotRegex(
+                            str(action.get("run", "")), r"(?m)^\s*python[\d.]*\s"
+                        )
                         if "uses" in action:
                             self.assertRegex(str(action["uses"]), r"@[0-9a-f]{40}$")
                         if str(action.get("uses", "")).startswith("actions/checkout@"):
@@ -196,6 +268,10 @@ class TemplateContractTest(unittest.TestCase):
                             )
                 if "deploy" in jobs:
                     deploy = mapping(jobs["deploy"])
+                    self.assertEqual(
+                        deploy["permissions"],
+                        {"contents": "read", "pages": "write", "id-token": "write"},
+                    )
                     self.assertEqual(deploy["needs"], ["ci-ok"])
                     self.assertIn("needs.ci-ok.result == 'success'", str(deploy["if"]))
                     self.assertEqual(mapping(deploy["concurrency"])["queue"], "max")
@@ -270,24 +346,30 @@ class TemplateContractTest(unittest.TestCase):
                             self.assertIn(f"::error::{tool} called", called.stderr)
 
     def test_ci_gate_results(self) -> None:
-        for path in TEMPLATES.glob("ci-*.yml"):
+        gates = [path for path in CI_WORKFLOWS if "checks" in CI_JOBS[path.name]]
+        self.assertTrue(gates)
+        for path in gates:
             gate = script(path.name, "ci-ok")
-            for result in ("success", "failure", "cancelled", "skipped"):
-                for allowed in ("", "checks"):
-                    with self.subTest(path=path.name, result=result, allowed=allowed):
+            required = CI_JOBS[path.name] - {"audit", "deploy"}
+            for job in required:
+                for result, allowed, passes in (
+                    ("success", "", True),
+                    ("failure", "", False),
+                    ("failure", job, False),
+                    ("cancelled", "", False),
+                    ("cancelled", job, False),
+                    ("skipped", "", False),
+                    ("skipped", job, True),
+                ):
+                    with self.subTest(path=path.name, job=job, result=result, allowed=allowed):
+                        needs = {
+                            name: {"result": result if name == job else "success"}
+                            for name in required
+                        }
                         actual = run(
-                            gate,
-                            {
-                                "NEEDS": json.dumps({"checks": {"result": result}}),
-                                "ALLOWED_SKIPS": allowed,
-                            },
+                            gate, {"NEEDS": json.dumps(needs), "ALLOWED_SKIPS": allowed}
                         )
-                        self.assertEqual(
-                            actual.returncode == 0,
-                            result == "success"
-                            or (result == "skipped" and allowed == "checks"),
-                            actual.stderr,
-                        )
+                        self.assertEqual(actual.returncode == 0, passes, actual.stderr)
             self.assertNotEqual(
                 run(gate, {"NEEDS": "{}", "ALLOWED_SKIPS": ""}).returncode, 0
             )
