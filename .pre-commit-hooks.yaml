@@ -1,8 +1,7 @@
 - id: privileged-jobs
   name: Check privileged workflow jobs
-  entry: privileged-jobs
-  language: python
-  language_version: "3.14"
+  entry: shared_ci/hooks/run_privileged_jobs.py
+  language: script
   files: ^\.github/workflows/[^/]+\.ya?ml$
 
 - id: check-peers
