@@ -81,8 +81,10 @@ class CIWorkflowTest(unittest.TestCase):
                         prek = uses.index("j178/prek-action")
                         if path.name == "ci.yml":
                             self.assertLess(uses.index("oven-sh/setup-bun"), prek)
+                        options = mapping(actions[prek]["with"])
+                        self.assertEqual(options["prek-version"], "latest-known")
                         self.assertEqual(
-                            mapping(actions[prek]["with"])["extra-args"],
+                            options["extra-args"],
                             "--all-files --hook-stage manual",
                         )
                     else:
@@ -113,7 +115,7 @@ class CIWorkflowTest(unittest.TestCase):
                         command = (
                             "uv run --locked python scripts/smoke.py"
                             if project
-                            else "uv run --no-project --python 3.15 python scripts/smoke.py"
+                            else "uv run --managed-python --no-project --python 3.15 python scripts/smoke.py"
                         )
                         self.assertEqual(runs[-1], command)
 

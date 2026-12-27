@@ -40,7 +40,7 @@ jobs:
         env:
           BRANCHES: ${{ inputs.branches }}
         run: |
-          uv run --no-project --python "$(cat .python-version)" python -m hotio.mirror sync --dry-run \
+          uv run --managed-python --no-project --python "$(cat .python-version)" python -m hotio.mirror sync --dry-run \
             --branches "$BRANCHES" --summary "$GITHUB_STEP_SUMMARY"
   sync:
     if: github.ref == 'refs/heads/main' && !inputs.dry_run && vars.HOTIO_SYNC_ENABLED == 'true'

@@ -22,7 +22,7 @@ jobs:
         with: { version: latest-known, require-checksums: true, enable-cache: false }
       - run: uv python install -- "$(cat .python-version)"
       - id: watch
-        run: uv run --no-project --python "$(cat .python-version)" python -m hotio.mirror watch --github-output "$GITHUB_OUTPUT"
+        run: uv run --managed-python --no-project --python "$(cat .python-version)" python -m hotio.mirror watch --github-output "$GITHUB_OUTPUT"
   dispatch:
     needs: watch
     # A failed lookup still leaves verified, independent branches to dispatch.
