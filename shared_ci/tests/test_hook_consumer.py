@@ -45,6 +45,8 @@ class HookConsumerTest(unittest.TestCase):
         before = set(venv.rglob("*"))
         env.update(
             UV_NO_PROJECT="1",
+            UV_NO_GROUP="hook",
+            UV_ENV_FILE=str(consumer / "missing.env"),
             UV_NO_SYNC="1",
             UV_PYTHON_PREFERENCE="only-system",
             UV_NO_MANAGED_PYTHON="1",

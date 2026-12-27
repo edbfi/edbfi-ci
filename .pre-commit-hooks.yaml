@@ -1,7 +1,7 @@
 - id: privileged-jobs
   name: Check privileged workflow jobs
   entry: >-
-    uv run --no-config --frozen --only-group hook --python 3.15
+    uv run --no-config --no-env-file --frozen --only-group hook --python 3.15
     --isolated --project "{hook_repo}" --directory .
     python -I "{hook_repo}/shared_ci/hooks/edbfi_hooks/privileged_jobs.py"
   language: system
@@ -11,6 +11,7 @@
     UV_NO_MANAGED_PYTHON: "0"
     UV_PYTHON_PREFERENCE: only-managed
     UV_NO_PROJECT: "0"
+    UV_NO_GROUP: ""
     UV_NO_SYNC: "0"
   files: ^\.github/workflows/[^/]+\.ya?ml$
 
