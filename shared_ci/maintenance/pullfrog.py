@@ -34,8 +34,9 @@ def merge(template: str, target: str) -> tuple[str, list[str]]:
     """Return the template with each newer target pin kept, and the pin differences."""
     # A template refresh must not relicense an existing workflow.
     header = "# SPDX-License-Identifier: "
-    if target.startswith(header) and template.startswith(header):
-        template = target.partition("\n")[0] + "\n" + template.partition("\n")[2]
+    line = target.partition("\n")[0].rstrip("\r")
+    if line.startswith(header) and line.removeprefix(header).strip() and template.startswith(header):
+        template = line + "\n" + template.partition("\n")[2]
     pins = {match["action"]: match for match in PIN.finditer(target)}
     differences: list[str] = []
 

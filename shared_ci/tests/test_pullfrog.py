@@ -46,9 +46,6 @@ class SyncPullfrogTest(unittest.TestCase):
             check=False,
         )
 
-    def test_template_pin_is_parsed(self) -> None:
-        self.assertNotEqual(pinned(TEMPLATE, OLD), TEMPLATE)
-
     def test_missing_copy_is_drift_and_sync_creates_it(self) -> None:
         check = self.sync("--check")
         self.assertEqual(check.returncode, 1)

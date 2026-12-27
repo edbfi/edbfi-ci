@@ -21,4 +21,4 @@ A generated mirror of [hotio/base](https://github.com/hotio/base). Do not edit i
 
 The workflows need the Actions secrets `PERSONAL_TOKEN`, `DISCORD_WEBHOOK` and `IMMORTALITY_TOKEN`.
 
-GPL-3.0, as Hotio's [LICENSE](LICENSE).
+Hotio’s content is [GPL-3.0](LICENSE). The Pullfrog and keepalive workflows are [AGPL-3.0-or-later](https://github.com/edbfi/edbfi-ci/blob/main/LICENSE).

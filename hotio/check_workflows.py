@@ -82,12 +82,12 @@ def check_immortality(text: str, template: Value) -> str:
 
 
 def check_pullfrog(ref: str, text: str, template: str) -> str:
-    _, pins = merge(template, text)
+    wanted, pins = merge(template, text)
     if pins:
         print(f"{ref} {PULLFROG} pins differ: {'; '.join(pins)}")
-    if structure(template) == structure(text):
+    if structure(wanted) == structure(text):
         return ""
-    missing = set(template.splitlines()) - set(text.splitlines())
+    missing = set(wanted.splitlines()) - set(text.splitlines())
     headers = [
         key
         for key in ("SPDX-License-Identifier", "Source")
