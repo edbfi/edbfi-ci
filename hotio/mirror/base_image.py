@@ -43,8 +43,19 @@ CALLER_EDITS = (
 WORKFLOWS_EDITS = (
     (
         BUILD,
-        b"https://hotio.dev/containers/",
-        b"https://web.edb.fi/containers/",
+        # Only the page slug loses -docker. Keep repository and image identities.
+        rb'''          echo "meta-docs-url=https://hotio.dev/containers/${REPOSITORY/${REPOSITORY_OWNER}\//}" >> $GITHUB_OUTPUT''',
+        b'''          DOCS=${REPOSITORY##*/}
+          echo "meta-docs-url=https://web.edb.fi/containers/${DOCS%-docker}" >> $GITHUB_OUTPUT''',
+    ),
+    (
+        BUILD,
+        b'''            WEB_FILE="docs/containers/${IMAGE}.md"
+            JSON_FILE="docs/containers/${IMAGE}-tags.json"''',
+        b'''            IMAGE=${IMAGE%-docker}
+            WEB_FILE="docs/containers/${IMAGE}.md"
+            JSON_FILE="docs/containers/${IMAGE}-tags.json"
+            [[ -f "$WEB_FILE" ]] || exit 0''',
     ),
     (
         BUILD,

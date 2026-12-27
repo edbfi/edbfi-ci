@@ -38,7 +38,7 @@ jobs:
     uses: hotio/base/.github/workflows/update-on-call.yml@workflows
     secrets: inherit
 """
-BUILD_ON_CALL = b"""name: build-on-call
+BUILD_ON_CALL = rb"""name: build-on-call
 on:
   workflow_call:
 jobs:
@@ -46,7 +46,14 @@ jobs:
     steps:
       - run: |
           VERSION=$(jq -r '.version // empty' < meta.json)
-          echo "meta-docs-url=https://hotio.dev/containers/${NAME}" >> $GITHUB_OUTPUT
+          echo "meta-docs-url=https://hotio.dev/containers/${REPOSITORY/${REPOSITORY_OWNER}\//}" >> $GITHUB_OUTPUT
+  tags:
+    steps:
+      - with:
+          command: |
+            IMAGE=$(basename "${REPOSITORY}")
+            WEB_FILE="docs/containers/${IMAGE}.md"
+            JSON_FILE="docs/containers/${IMAGE}-tags.json"
   notify:
     steps:
       - run: curl "${DISCORD_WEBHOOK}"
