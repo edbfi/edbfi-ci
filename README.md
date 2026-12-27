@@ -24,13 +24,16 @@ Shared CI for the edbfi repos: workflow, Dependabot and prek templates, two shar
 
 ## Scope
 
-Every public edbfi repo with a `ci.yml` and `pr-policy.yml`; repo-patches only for its tooling. Out of scope: the [Hotio family](AGENTS.md#hotio-family), which keeps Hotio's CI, the private dox notes and archived repos.
+Shared CI covers public, active edbfi repositories with `ci.yml` and `pr-policy.yml`. Private notes and archived repositories are out of scope.
+
+The [Hotio family](hotio/README.md) keeps Hotio’s CI. This repository maintains the generator for `edbfi/base-image` and `edbfi/website`.
 
 ## Layout
 
 - [`shared_ci/templates/`](shared_ci/templates) groups templates by purpose. [SETUP.md](SETUP.md) covers a new repo.
 - [`shared_ci/hooks/`](shared_ci/hooks) and [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml) provide `privileged-jobs` and `check-peers`. Cut a `vX.Y.Z` tag only when these change. Consumers pin the tag's frozen SHA and Dependabot moves it.
 - [`shared_ci/maintenance/`](shared_ci/maintenance) holds Pullfrog sync and daily Bun maintenance. Dependabot can't open Bun runtime-bump or audit-fix PRs (dependabot-core#4830, no Bun security updates).
+- [`hotio/`](hotio/README.md) contains the Docker guide, mirror generator, site overlay and drift checks.
 - [`checks/`](checks) guards this repo's typing configuration and lints templates.
 
 ## Local checks
@@ -44,4 +47,4 @@ prek run --all-files --hook-stage manual
 
 Except where otherwise noted, original edbfi-ci code and artwork is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (`AGPL-3.0-or-later`).
 
-Third-party code and assets retain their existing license notices, including the MIT-licensed PhrozenByte workflow script.
+Third-party code and artwork retain their original licences and credits, including the MIT-licensed PhrozenByte workflow script. The generated mirrors keep Hotio’s GPL-3.0 licence.

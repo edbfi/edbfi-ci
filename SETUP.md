@@ -37,8 +37,15 @@ Fine-grained PATs, each granted the repos that use it:
 | `IMMORTALITY_TOKEN` | Actions | `edbfi-workflow-immortality`: Actions RW, Metadata R | `immortality.yml` |
 | `BUN_MAINTENANCE_TOKEN` | Actions, edbfi-ci only | `edbfi-bun-maintenance`: Contents, Pull requests RW | `bun-maintenance.yml` |
 | `VT_API_KEY` | Actions | VirusTotal API key (not a PAT) | release `publish` and nightly `scan` jobs |
+| `HOTIO_MIRROR_SYNC_TOKEN` | `edbfi-ci` Actions environment `hotio-sync` | `edbfi-hotio-mirror-sync` with Contents and Workflows RW on `base-image` and `website` only | `sync-hotio.yml` |
 
-Hotio family: repo-patches' `PERSONAL_TOKEN` is `edbfi-hotio-mirror-sync`; base-image's and the docker repos' `PERSONAL_TOKEN` is `edbfi-hotio-container-sync`. Revoke neither.
+## Hotio mirrors
+
+Restrict the `hotio-sync` environment to deployments from the `main` branch only. The mirror token needs no access to `edbfi-ci`. Keep the separate `edbfi-hotio-container-sync` token as `PERSONAL_TOKEN` in the base and Docker repos.
+
+Before handing over, run **Sync Hotio mirrors** on `main` with `dry_run` checked. Disable the previous writer and drain its active runs. With `HOTIO_SYNC_ENABLED` unset, verify the deployed Pullfrog copies still match [the mirror input](hotio/pullfrog.yml). Run **Watch Hotio** manually and repeat the preview. Explain every selected branch before enabling publication.
+
+Set the repository variable `HOTIO_SYNC_ENABLED` to `true` for scheduled watches, dispatch and publication. To pause, clear it and drain active syncs before restoring another writer. See the [Hotio guide](hotio/README.md) for branch selection.
 
 ## Pullfrog
 

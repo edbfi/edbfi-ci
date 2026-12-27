@@ -32,4 +32,4 @@ dev = [
 # pyright: ignore[ruleName] with a short justification.
 pythonVersion = "3.15"
 typeCheckingMode = "recommended"
-include = ["shared_ci", "checks"]
+include = ["shared_ci", "hotio", "checks"]

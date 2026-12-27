@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import cast
 
 ALLOWED_KEYS = {"pythonVersion", "typeCheckingMode", "include"}
-REQUIRED_ROOTS = {"shared_ci", "checks"}
+REQUIRED_ROOTS = {"shared_ci", "hotio", "checks"}
 PRAGMA = re.compile(r"#\s*(?:based)?pyright:\s*(.*)")
 INLINE_IGNORE = re.compile(r"ignore\[report\w+(?:\s*,\s*report\w+)*\]\s*(.+)")
 

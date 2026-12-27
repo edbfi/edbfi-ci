@@ -24,9 +24,4 @@
 
 ## Hotio family
 
-caddy, qbittorrent, qflood, sabnzbd, bazarr-scribe-adapter-docker, gossnab-docker, obzorarr-docker, otpravkarr-docker, zondarr-docker, base-image and website follow Hotio's own CI, not this repo's.
-
-- In every clone of these repos, set `git config remote.origin.pushurl no-push-allowed` and never unset it; push deliberately with `git push git@github.com-edbfi:edbfi/<repo>.git <branch>`.
-- Merging into a docker repo's channel branch publishes that channel's image, so even a pin bump is a release. PRs there come from a branch named `workflows`, the one branch `call-build` doesn't publish.
-- `call-build.yml` and `call-update.yml` stay byte-identical to Hotio's except that `uses:` points at `edbfi/base-image/.github/workflows/{build,update}-on-call.yml@workflows`. These repos keep the default `GITHUB_TOKEN` permission `write`.
-- base-image and website are generated from Hotio by repo-patches' `sync-hotio.yml`: change the generator, never the mirror.
+Before working on any Hotio-based image or mirror, read and follow the [Hotio guide](hotio/README.md).

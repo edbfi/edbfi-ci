@@ -5,8 +5,11 @@ repos:
   - repo: builtin
     hooks:
       - id: trailing-whitespace
+        exclude: ^hotio/(assets|base-image|website)/
       - id: end-of-file-fixer
+        exclude: ^hotio/(assets|base-image|website)/
       - id: mixed-line-ending
+        exclude: ^hotio/(assets|base-image|website)/
         args: [--fix=lf]
       - id: check-merge-conflict
       - id: check-case-conflict
@@ -41,7 +44,7 @@ repos:
         alias: actionlint-templates
         name: Lint workflow templates
         entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py actionlint
-        files: ^shared_ci/templates/workflows/.*\.ya?ml$
+        files: ^(shared_ci/templates/workflows/.*|hotio/(base-image/immortality|pullfrog))\.ya?ml$
         types: [file]
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
@@ -53,7 +56,7 @@ repos:
         name: Audit workflow and Dependabot templates
         entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py zizmor
         args: []
-        files: ^shared_ci/templates/(workflows|dependabot)/.*\.ya?ml$
+        files: ^(shared_ci/templates/(workflows|dependabot)/.*|hotio/(base-image/immortality|pullfrog))\.ya?ml$
         types: [file]
 
   - repo: local
@@ -80,7 +83,7 @@ repos:
         name: Check privileged workflow jobs
         entry: uv run --locked python shared_ci/hooks/edbfi_hooks/privileged_jobs.py
         language: system
-        files: ^(\.github/workflows/[^/]+|shared_ci/templates/workflows/.*)\.ya?ml$
+        files: ^(\.github/workflows/[^/]+|shared_ci/templates/workflows/.*|hotio/(base-image/immortality|pullfrog))\.ya?ml$
       - id: validate-hook-templates
         name: Validate hook templates
         entry: prek validate-config
@@ -109,6 +112,12 @@ repos:
         entry: shellcheck -S error
         language: system
         files: ^shared_ci/templates/scripts/.*\.sh$
+      - id: hotio-tests
+        name: Hotio mirror and workflow tests
+        entry: uv run --locked python -m unittest discover -s hotio/tests -t .
+        language: system
+        pass_filenames: false
+        files: ^(hotio/|\.github/workflows/|shared_ci/(templates/workflows|maintenance|hooks)/|pyproject\.toml|uv\.lock)
       - id: tooling-tests
         name: Repository check tests
         entry: uv run --locked python -m unittest discover -s checks/tests -t .
