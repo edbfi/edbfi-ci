@@ -1,0 +1,2 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# An explicit empty config overrides UV_CONFIG_FILE, which --no-config still reads.

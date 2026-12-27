@@ -38,6 +38,8 @@ The [Hotio family](hotio/README.md) keeps Hotio’s CI. This repository maintain
 
 ## Local checks
 
+Both hooks require prek 0.5.0 or newer. `privileged-jobs` uses `uv` on PATH to run managed Python 3.15 independently of the consumer’s environment. `check-peers` requires Bun.
+
 ```sh
 uv sync --locked
 prek run --all-files --hook-stage manual

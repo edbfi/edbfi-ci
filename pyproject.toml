@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "edbfi-ci-hooks"
-version = "0.1.0"
+version = "0.2.0"
 description = "Shared CI policy hooks for edbfi repositories"
 requires-python = ">=3.14"
 license = "AGPL-3.0-or-later"
@@ -19,6 +19,8 @@ where = ["shared_ci/hooks"]
 include = ["edbfi_hooks"]
 
 [dependency-groups]
+# Install only the locked runtime dependency when running the hook from source.
+hook = ["PyYAML"]
 dev = [
     "basedpyright>=1.40.3",
     "types-PyYAML>=6.0.12",
