@@ -54,7 +54,14 @@ repos:
     hooks:
       - id: python-tests
         name: Python tooling tests
-        entry: uv run --isolated --managed-python --no-project --python 3.15 python -m unittest discover -s tools -p test_*.py
+        # Keep active interpreters out and avoid --managed-python conflicts with inherited preferences.
+        env:
+          VIRTUAL_ENV: ""
+          CONDA_PREFIX: ""
+          UV_MANAGED_PYTHON: "0"
+          UV_NO_MANAGED_PYTHON: "0"
+          UV_PYTHON_PREFERENCE: only-managed
+        entry: uv run --isolated --no-project --python 3.15 python -m unittest discover -s tools -p test_*.py
         language: system
         pass_filenames: false
         always_run: true

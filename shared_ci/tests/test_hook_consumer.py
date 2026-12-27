@@ -31,7 +31,8 @@ class HookConsumerTest(unittest.TestCase):
                 check=False,
             )
 
-        _ = workflow.write_text("on: push\njobs: {ok: {steps: [{run: echo ok}]}}")
+        valid = "on: push\njobs: {ok: {steps: [{run: echo ok}]}}"
+        _ = workflow.write_text(valid)
         result = check()
         self.assertEqual(result.returncode, 0, result.stdout)
         venv = consumer / ".venv"
@@ -71,4 +72,16 @@ class HookConsumerTest(unittest.TestCase):
             f"{filename}: bad: step 1 uses forbidden with PR-reachable write permission",
             result.stdout,
         )
+
+        # With the managed installation hidden, neither active environment may
+        # supply its interpreter, even for an otherwise valid workflow.
+        _ = workflow.write_text(valid)
+        env.update(
+            CONDA_PREFIX=str(venv),
+            UV_PYTHON_INSTALL_DIR=str(root / "empty"),
+            UV_PYTHON_DOWNLOADS="never",
+        )
+        result = check()
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("No interpreter found", result.stdout)
         self.assertEqual(set(venv.rglob("*")), before)

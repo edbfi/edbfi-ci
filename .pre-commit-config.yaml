@@ -43,7 +43,14 @@ repos:
       - id: actionlint
         alias: actionlint-templates
         name: Lint workflow templates
-        entry: uv run --isolated --managed-python --no-project --python 3.15 python checks/lint_templates.py actionlint
+        # Keep active interpreters out and avoid --managed-python conflicts with inherited preferences.
+        env: &managed-python
+          VIRTUAL_ENV: ""
+          CONDA_PREFIX: ""
+          UV_MANAGED_PYTHON: "0"
+          UV_NO_MANAGED_PYTHON: "0"
+          UV_PYTHON_PREFERENCE: only-managed
+        entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py actionlint
         files: ^(shared_ci/templates/workflows/.*|hotio/base-image/immortality)\.ya?ml$
         types: [file]
 
@@ -54,7 +61,8 @@ repos:
       - id: zizmor
         alias: zizmor-templates
         name: Audit workflow and Dependabot templates
-        entry: uv run --isolated --managed-python --no-project --python 3.15 python checks/lint_templates.py zizmor
+        env: *managed-python
+        entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py zizmor
         args: []
         files: ^(shared_ci/templates/(workflows|dependabot)/.*|hotio/base-image/immortality)\.ya?ml$
         types: [file]
