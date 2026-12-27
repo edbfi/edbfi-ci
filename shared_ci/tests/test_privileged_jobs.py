@@ -8,7 +8,8 @@ from typing import cast
 
 import yaml
 
-from .privileged_jobs import Value, check, main
+from shared_ci.hooks.edbfi_hooks.privileged_jobs import Value, check, main
+from shared_ci.tests.template_support import WORKFLOWS, yaml_files
 
 
 def workflow(text: str) -> dict[str, Value]:
@@ -30,15 +31,11 @@ class PrivilegedJobsTest(unittest.TestCase):
         )
 
     def test_reference_templates(self) -> None:
-        root = Path(__file__).resolve().parents[2]
-        texts = [path.read_text() for path in (root / "templates").glob("*.yml")]
-        tested = 0
-        for text in texts:
-            value = workflow(text)
-            if "jobs" in value:
-                tested += 1
+        for path in yaml_files(WORKFLOWS):
+            with self.subTest(path=path):
+                value = workflow(path.read_text())
+                self.assertIn("jobs", value)
                 self.assertEqual(check(value), [])
-        self.assertGreaterEqual(tested, 2)
 
     def test_secret_action_in_any_event(self) -> None:
         for event in ("pull_request", "push", "workflow_dispatch", "[schedule]"):

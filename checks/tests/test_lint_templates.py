@@ -8,18 +8,18 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from . import lint_templates
+from checks import lint_templates
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+TEMPLATES = Path(__file__).resolve().parents[2] / "shared_ci/templates"
 
 
 class LintTemplatesTest(unittest.TestCase):
     def test_zizmor_batches_all_inputs_and_reports_failure(self) -> None:
         inputs = {
-            TEMPLATES / "ci-shell.yml": ".github/workflows/ci.yml",
-            TEMPLATES / "dependabot-auto-merge.yml": ".github/workflows/ci.yml",
-            TEMPLATES / "dependabot.shell.yml": ".github/dependabot.yml",
-            TEMPLATES / "dependabot.python.yml": ".github/dependabot.yml",
+            TEMPLATES / "workflows/ci-shell.yml": ".github/workflows/ci.yml",
+            TEMPLATES / "workflows/dependabot-auto-merge.yml": ".github/workflows/ci.yml",
+            TEMPLATES / "dependabot/dependabot.shell.yml": ".github/dependabot.yml",
+            TEMPLATES / "dependabot/dependabot.python.yml": ".github/dependabot.yml",
         }
 
         def audit(
@@ -69,7 +69,7 @@ class LintTemplatesTest(unittest.TestCase):
         argv = [
             "lint_templates.py",
             "actionlint",
-            *(str(TEMPLATES / name) for name in names),
+            *(str(TEMPLATES / "workflows" / name) for name in names),
         ]
         with (
             redirect_stdout(None),
@@ -80,8 +80,8 @@ class LintTemplatesTest(unittest.TestCase):
         self.assertEqual(
             configs,
             [
-                (TEMPLATES / "actionlint.pages.yaml").read_bytes(),
+                (TEMPLATES / "actionlint/actionlint.pages.yaml").read_bytes(),
                 None,
-                (TEMPLATES / "actionlint.homebrew.yaml").read_bytes(),
+                (TEMPLATES / "actionlint/actionlint.homebrew.yaml").read_bytes(),
             ],
         )

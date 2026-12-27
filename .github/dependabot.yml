@@ -8,14 +8,14 @@ updates:
     groups:
       patch-minor: { patterns: ["*"], update-types: [minor, patch] }
   - package-ecosystem: github-actions
-    directories: ["/", "/templates"] # "/" reads only .github/workflows
+    directories: ["/", "/shared_ci/templates/workflows"] # "/" reads only .github/workflows
     schedule: { interval: weekly, day: wednesday, time: "04:23", timezone: Europe/Copenhagen }
     cooldown: { exclude: ["*"] } # zizmor: ignore[dependabot-cooldown] -- updates merge on green without delay
     commit-message: { prefix: chore, include: scope }
     groups:
       patch-minor: { patterns: ["*"], update-types: [minor, patch] }
   - package-ecosystem: pre-commit
-    directories: ["/", "/templates/pre-commit/*"] # one config per directory
+    directories: ["/", "/shared_ci/templates/pre-commit/*"] # one config per directory
     schedule: { interval: weekly, day: thursday, time: "04:33", timezone: Europe/Copenhagen }
     cooldown: { exclude: ["*"] } # zizmor: ignore[dependabot-cooldown] -- updates merge on green without delay
     commit-message: { prefix: chore, include: scope }

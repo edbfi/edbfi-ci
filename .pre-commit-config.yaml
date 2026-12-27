@@ -40,8 +40,8 @@ repos:
       - id: actionlint
         alias: actionlint-templates
         name: Lint workflow templates
-        entry: uv run --isolated --no-project --python 3.15 python tools/lint_templates.py actionlint
-        files: ^templates/(ci-.*|pr-policy|dependabot-auto-merge|biome-migrate|pullfrog|immortality)\.yml$
+        entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py actionlint
+        files: ^shared_ci/templates/workflows/.*\.ya?ml$
         types: [file]
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
@@ -51,9 +51,9 @@ repos:
       - id: zizmor
         alias: zizmor-templates
         name: Audit workflow and Dependabot templates
-        entry: uv run --isolated --no-project --python 3.15 python tools/lint_templates.py zizmor
+        entry: uv run --isolated --no-project --python 3.15 python checks/lint_templates.py zizmor
         args: []
-        files: ^templates/.*\.yml$
+        files: ^shared_ci/templates/(workflows|dependabot)/.*\.ya?ml$
         types: [file]
 
   - repo: local
@@ -66,7 +66,7 @@ repos:
         files: ^(pyproject\.toml|uv\.lock)$
       - id: basedpyright-config
         name: Guard basedpyright configuration
-        entry: uv run --locked python tools/check_basedpyright_config.py
+        entry: uv run --locked python checks/basedpyright_config.py
         language: system
         pass_filenames: false
         always_run: true
@@ -78,34 +78,40 @@ repos:
         always_run: true
       - id: privileged-jobs
         name: Check privileged workflow jobs
-        entry: uv run --locked python hooks/edbfi_hooks/privileged_jobs.py
+        entry: uv run --locked python shared_ci/hooks/edbfi_hooks/privileged_jobs.py
         language: system
-        files: ^(\.github/workflows/[^/]+|templates/(ci-.*|pr-policy|dependabot-auto-merge|biome-migrate|pullfrog|immortality))\.ya?ml$
+        files: ^(\.github/workflows/[^/]+|shared_ci/templates/workflows/.*)\.ya?ml$
       - id: validate-hook-templates
         name: Validate hook templates
         entry: prek validate-config
         language: system
-        files: ^templates/pre-commit/[^/]+/\.pre-commit-config\.yaml$
+        files: ^shared_ci/templates/pre-commit/[^/]+/\.pre-commit-config\.yaml$
       - id: privileged-jobs-tests
-        name: privileged-jobs tests
-        entry: uv run --isolated --locked --no-dev --python 3.14 python -m unittest discover -s hooks -p test_*.py
+        name: Published hook compatibility
+        entry: uv run --isolated --locked --no-dev --python 3.14 python -m unittest shared_ci.tests.test_privileged_jobs
         language: system
         pass_filenames: false
-        files: ^(hooks/|templates/|pyproject\.toml|uv\.lock|\.pre-commit-hooks\.yaml)
+        files: ^(shared_ci/(hooks|tests)/|pyproject\.toml|uv\.lock|\.pre-commit-hooks\.yaml)
+      - id: shared-ci-tests
+        name: Shared CI tests
+        entry: uv run --locked python -m unittest discover -s shared_ci/tests -t .
+        language: system
+        pass_filenames: false
+        files: ^(shared_ci/|\.github/|\.pre-commit-(config|hooks)\.yaml|\.prekignore|pyproject\.toml|uv\.lock)
       - id: check-peers-tests
         name: check-peers tests
-        entry: bun test hooks/check-peers.test.ts
+        entry: bun test shared_ci/tests/check-peers.test.ts
         language: system
         pass_filenames: false
-        files: ^(hooks/|package\.json|\.pre-commit-hooks\.yaml)
+        files: ^(shared_ci/(hooks|tests)/|package\.json|\.pre-commit-hooks\.yaml)
       - id: shellcheck
         name: ShellCheck shell templates
         entry: shellcheck -S error
         language: system
-        files: ^templates/.*\.sh$
+        files: ^shared_ci/templates/scripts/.*\.sh$
       - id: tooling-tests
-        name: tooling guard tests
-        entry: uv run --locked python -m unittest discover -s tools -t .
+        name: Repository check tests
+        entry: uv run --locked python -m unittest discover -s checks/tests -t .
         language: system
         pass_filenames: false
-        files: ^(tools/|templates/|\.github/workflows/|\.github/dependabot\.yml|\.prekignore|pyproject\.toml|uv\.lock)
+        files: ^(checks/|shared_ci/templates/|\.pre-commit-config\.yaml|pyproject\.toml|uv\.lock)

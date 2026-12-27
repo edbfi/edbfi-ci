@@ -7,7 +7,7 @@
 
 - id: check-peers
   name: Check required package peers
-  entry: hooks/check-peers.ts
+  entry: shared_ci/hooks/check-peers.ts
   language: script
   pass_filenames: false
   always_run: true

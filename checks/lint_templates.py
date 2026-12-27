@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+TEMPLATES = Path(__file__).resolve().parents[1] / "shared_ci/templates"
 ACTIONLINT_CONFIGS = {
     "ci-bun-pages.yml": "actionlint.pages.yaml",
     "ci-content-pages.yml": "actionlint.pages.yaml",
@@ -18,8 +19,7 @@ def actionlint(source: Path, staging: Path) -> int:
     command = ["actionlint"]
     if config_name := ACTIONLINT_CONFIGS.get(source.name):
         config = staging / ".github/actionlint.yaml"
-        templates = Path(__file__).resolve().parents[1] / "templates"
-        _ = shutil.copyfile(templates / config_name, config)
+        _ = shutil.copyfile(TEMPLATES / "actionlint" / config_name, config)
         command += ["-config-file", str(config)]
     command.append(".github/workflows/ci.yml")
     return subprocess.run(command, cwd=staging, check=False).returncode
@@ -36,7 +36,7 @@ def main() -> int:
             source = Path(filename).resolve()
             staging = Path(directory) / f"{index}-{source.name}"
             github = staging / ".github"
-            dependabot = source.name.startswith("dependabot.")
+            dependabot = source.is_relative_to(TEMPLATES / "dependabot")
             target = github / ("dependabot.yml" if dependabot else "workflows/ci.yml")
             target.parent.mkdir(parents=True)
             _ = shutil.copyfile(source, target)

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkPeers } from "./check-peers";
+import { checkPeers } from "../hooks/check-peers";
 
 let root: string;
 function manifest(path: string, value: object) {
@@ -100,7 +100,7 @@ test("supports separate matrix directories and fails the CLI on missing installs
   manifest("frontend", { dependencies: { missing: "1" } });
   manifest("", {});
   const command = Bun.spawnSync([
-    process.execPath, join(import.meta.dir, "check-peers.ts"), ".", "frontend",
+    process.execPath, join(import.meta.dir, "../hooks/check-peers.ts"), ".", "frontend",
   ], { cwd: root });
   expect(command.exitCode).toBe(1);
   expect(command.stderr.toString()).toContain("frontend: missing:");
