@@ -69,6 +69,6 @@ Join the same Docker network as Bazarr. Replace `media` with the name of that ne
         external: true
     ```
 
-In Bazarr, set the WhisperAI URL to `http://bazarr-scribe-adapter:9000`, enable **Pass video name** and turn off fallback.
+In Bazarr, add the **Whisper** provider, set **Whisper ASR Docker Endpoint** to `http://bazarr-scribe-adapter:9000` and turn on **Pass video filename to Whisper (for logging)**. Leave **Use Whisper as Fallback for Automated Searches** off.
 
-Nothing is transcribed until you [permit a file](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md#permits) or set up [automation](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md#automation) with a budget. Transcription uses ElevenLabs credits, and the audio leaves your server.
+Nothing is transcribed until you [permit a file](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md#permits) or set up [automation](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md#automation) with a budget. That guide's commands are for Compose. With `docker run`, use `docker exec` instead of `docker compose exec`. Transcription uses ElevenLabs credits, and the audio leaves your server.
