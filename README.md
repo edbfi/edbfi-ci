@@ -33,6 +33,7 @@ The [Hotio family](hotio/README.md) keeps Hotio’s CI. This repository maintain
 - [`shared_ci/templates/`](shared_ci/templates) groups templates by purpose. [SETUP.md](SETUP.md) covers a new repo.
 - [`shared_ci/hooks/`](shared_ci/hooks) and [`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml) provide `privileged-jobs` and `check-peers`. Cut a `vX.Y.Z` tag only when these change. Consumers pin the tag's frozen SHA and Dependabot moves it.
 - [`shared_ci/maintenance/`](shared_ci/maintenance) holds Pullfrog sync and daily Bun maintenance. Dependabot can't open Bun runtime-bump or audit-fix PRs (dependabot-core#4830, no Bun security updates).
+- [`guides/`](guides) holds conventions for all edbfi repos, such as the [README guide](guides/readme.md).
 - [`hotio/`](hotio/README.md) contains the Docker guide, mirror generator, site overlay and drift checks.
 - [`checks/`](checks) guards this repo's typing configuration and lints templates.
 

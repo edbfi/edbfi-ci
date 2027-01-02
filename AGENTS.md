@@ -4,7 +4,7 @@
 
 ## Rules
 
-- Docs hold only what the code can't say: the policy in the README, the GitHub-side setup in [SETUP.md](SETUP.md), and short comments next to the code they explain. Most changes need no doc change. When a fact changes, search for every other statement of it and fix or delete it; never append history.
+- Docs hold only what the code can't say: the policy in the README, the GitHub-side setup in [SETUP.md](SETUP.md), conventions for all repos in [guides/](guides), and short comments next to the code they explain. Most changes need no doc change. When a fact changes, search for every other statement of it and fix or delete it; never append history.
 - No reports in the repo: evidence, deviations and "Owner actions" go in the PR body.
 - Never write secret values. Don't change GitHub settings, secrets or other repos, publish anything or contact upstream projects, unless the task says so.
 - Conventional Commits with a DCO sign-off (`git commit -s`), on a branch, through a PR. New source files carry the `AGPL-3.0-or-later` SPDX line.
@@ -21,6 +21,10 @@
 - Workspace: the `edbfi` account folder in the machine's GitHub directory (e.g. `~/github/edbfi`). The `gh` shim picks the account from the folder it runs in, so run it inside.
 - Other repos: follow their own `AGENTS.md` and `.agents/rules/*.md`, which win over this file. Clone if missing and `git fetch --prune` before relying on a clone. A clone may hold the owner's uncommitted edits: never stash, reset or commit them; work in a `git worktree` from `origin/<default>`.
 - Browser work and signed-in sites: use the `ego-browser` tool and skill.
+
+## All edbfi repos
+
+Before changing a README in any edbfi repo, read and follow the [README guide](guides/readme.md).
 
 ## Hotio family
 
