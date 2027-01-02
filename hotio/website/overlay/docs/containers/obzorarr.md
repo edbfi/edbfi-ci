@@ -17,9 +17,9 @@ title: edbfi/obzorarr
 
 !!! note "Branches and Tags"
 
-    **`:nightly`** is available for amd64 and arm64. It is built from a reviewed, pinned application revision and published after native runtime checks.
+    Use `:release` (also `:latest`). It has the old version, 0.1.11, and moves to the [rewrite](https://github.com/edbfi/obzorarr#readme) once that is released. To stay on the old version, use `:release-v0.1`.
 
-    Stable version **0.1.11** is preserved. The `release`, `latest` and `pr` image tags are not yet published in this namespace.
+    Don't use `:nightly`. It is an unreleased build of the old version from October 2026. No image has the rewrite yet.
 
 <div id="tags-table">
   <table>
@@ -39,7 +39,7 @@ title: edbfi/obzorarr
 
 !!! note "Persistent configuration"
 
-    Keep your `/config` volume when replacing the container. Back it up before upgrading; it contains the application database and settings.
+    Keep your `/config` volume when replacing the container. Back it up before upgrading, and keep the copy private: it holds Plex tokens in plain text.
 
 ## Starting the container
 
@@ -48,13 +48,14 @@ title: edbfi/obzorarr
     ```shell linenums="1"
     docker run --rm \
         --name obzorarr \
-        -p 3000:3000 \
+        -p 127.0.0.1:3000:3000 \
         -e PUID=1000 \
         -e PGID=1000 \
         -e UMASK=002 \
         -e TZ="Etc/UTC" \
+        -e ORIGIN="http://localhost:3000" \
         -v /<host_folder_config>:/config \
-        ghcr.io/edbfi/obzorarr-docker:nightly
+        ghcr.io/edbfi/obzorarr-docker:release
     ```
 
 === "compose"
@@ -63,16 +64,27 @@ title: edbfi/obzorarr
     services:
       obzorarr:
         container_name: obzorarr
-        image: ghcr.io/edbfi/obzorarr-docker:nightly
+        image: ghcr.io/edbfi/obzorarr-docker:release
         ports:
-          - "3000:3000"
+          - "127.0.0.1:3000:3000"
         environment:
           - PUID=1000
           - PGID=1000
           - UMASK=002
           - TZ=Etc/UTC
+          - ORIGIN=http://localhost:3000
         volumes:
           - /<host_folder_config>:/config
     ```
+
+## First-run setup
+
+Open [http://localhost:3000](http://localhost:3000), sign in as the owner of the Plex server and follow the setup. If Docker runs on another machine, first run `ssh -L 3000:localhost:3000 user@host` on yours.
+
+**Finish the setup before others can reach the port.** Until then, anyone with a Plex server of their own can sign in and take over Obzorarr.
+
+Anyone who can reach Obzorarr can also see the recaps without signing in. To limit them to server members, change both settings under **Privacy → Sharing Access** in the admin settings. Private links that already exist keep working for anyone who has them.
+
+Then, to allow other devices, publish `3000:3000` and set `ORIGIN` to the address people open, without a path or a slash at the end, such as `http://192.168.1.10:3000`. If it doesn't match, saving fails with "origin mismatch". For reverse proxies, see the [image's README](https://github.com/edbfi/obzorarr-docker#configuration).
 
 --8<-- "includes/wireguard.md"

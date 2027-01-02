@@ -13,7 +13,7 @@ title: edbfi/caddy
 
 !!! question "What is this?"
 
-    A Docker image with [Caddy 2](https://caddyserver.com){: target=_blank rel="noopener" } including DNS modules for [Cloudflare](https://github.com/caddy-dns/cloudflare){: target=_blank rel="noopener" }, [Njalla](https://github.com/caddy-dns/njalla){: target=_blank rel="noopener" }, and [rate limiting](https://github.com/mholt/caddy-ratelimit){: target=_blank rel="noopener" }. The default configuration restricts access to private IP ranges only.
+    [Hotio's Caddy image](https://hotio.dev/containers/caddy){: target=_blank rel="noopener" } with the [Njalla](https://github.com/caddy-dns/njalla){: target=_blank rel="noopener" } DNS module added. Like Hotio's, it also includes [Cloudflare](https://github.com/caddy-dns/cloudflare){: target=_blank rel="noopener" } DNS and [rate limiting](https://github.com/mholt/caddy-ratelimit){: target=_blank rel="noopener" }.
 
 <div id="tags-table">
   <table>
@@ -69,8 +69,28 @@ title: edbfi/caddy
           - /<host_folder_config>:/config
     ```
 
+## Your own sites
+
+Add your sites to `/config/Caddyfile` and restart the container. They are open to everyone. `import block_world`, used by the welcome site, rejects public addresses, but don't rely on it alone: Docker can make outside visitors look private, especially over IPv6.
+
+To get certificates through your DNS provider, pass its token with `--env-file` or Compose `env_file`, and never write it in the Caddyfile:
+
+```caddy
+app.example.com {
+  import log_settings
+  tls {
+    dns cloudflare {env.CF_API_TOKEN}
+  }
+  reverse_proxy app:8080
+}
+```
+
+For Njalla, use `dns njalla {env.NJALLA_API_TOKEN}`. `import log_settings` logs server errors to `/config/logs/access.log`.
+
+Never share `/config`: it also holds your certificates' private keys.
+
 ## Custom build
 
-If you set the environment variable `CUSTOM_BUILD` to a file location like for example `/config/caddy_linux_amd64_custom`, an attempt is made to start Caddy with that binary. The custom build can be obtained from the Caddy [download](https://caddyserver.com/download){: target=\_blank rel="noopener" } page. This is particularly useful if you need extra modules.
+If you set the environment variable `CUSTOM_BUILD` to a file location like for example `/config/caddy_linux_amd64_custom`, an attempt is made to start Caddy with that binary. The custom build can be obtained from the Caddy [download](https://caddyserver.com/download){: target=_blank rel="noopener" } page. This is particularly useful if you need extra modules.
 
 --8<-- "includes/wireguard.md"

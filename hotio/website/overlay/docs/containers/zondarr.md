@@ -17,9 +17,7 @@ title: edbfi/zondarr
 
 !!! note "Branches and Tags"
 
-    **`:nightly`** is available for amd64 and arm64. It is built from a reviewed, pinned application revision and published after native runtime checks.
-
-    No stable application release has been selected. The `release` and `latest` image tags are not published in this namespace.
+    Use `:nightly`. It holds the [previous version](https://github.com/edbfi/zondarr/tree/legacy-old/v1) from October 2026. Zondarr is being rewritten, and `:nightly` may later become the rewrite. To stay on the previous version, use `:nightly-024d927`. There is no `:release` or `:latest` image yet.
 
 <div id="tags-table">
   <table>
@@ -39,9 +37,7 @@ title: edbfi/zondarr
 
 !!! note "Persistent configuration"
 
-    Back up the entire `/config` volume before replacing the container. It contains the SQLite database and the generated `.secret_key` and `.bootstrap_token` files under `/config/data`. Keep the same explicitly supplied `SECRET_KEY`, if you use one.
-
-    Leave `PUBLIC_API_URL` empty to use the frontend's same-origin API proxy. Only the frontend port needs publishing. For HTTPS behind a reverse proxy, set `ORIGIN` and `CSRF_ORIGIN` to the public URL and enable `SECURE_COOKIES`.
+    Stop the container and back up the whole `/config` volume before you pull a new image. Never lose the key in `/config/data/.secret_key`, or your own `SECRET_KEY` if you set one. Without it, Zondarr can't read its stored server tokens and two-factor secrets. Keep backups private.
 
 ## Starting the container
 
@@ -50,11 +46,12 @@ title: edbfi/zondarr
     ```shell linenums="1"
     docker run --rm \
         --name zondarr \
-        -p 3000:3000 \
+        -p 127.0.0.1:3000:3000 \
         -e PUID=1000 \
         -e PGID=1000 \
         -e UMASK=002 \
         -e TZ="Etc/UTC" \
+        -e ORIGIN="http://localhost:3000" \
         -v /<host_folder_config>:/config \
         ghcr.io/edbfi/zondarr-docker:nightly
     ```
@@ -67,20 +64,21 @@ title: edbfi/zondarr
         container_name: zondarr
         image: ghcr.io/edbfi/zondarr-docker:nightly
         ports:
-          - "3000:3000"
+          - "127.0.0.1:3000:3000"
         environment:
           - PUID=1000
           - PGID=1000
           - UMASK=002
           - TZ=Etc/UTC
+          - ORIGIN=http://localhost:3000
         volumes:
           - /<host_folder_config>:/config
     ```
 
 ## First-run setup
 
-Open the frontend to create the first administrator using the setup token. The container keeps the token in `/config/data/.bootstrap_token` so the frontend can use it during setup. Then configure Plex or Jellyfin.
+Look for `/setup?token=…` in the container logs. Open that path on `http://localhost:3000`, create the administrator, then connect Plex or Jellyfin. Keep the logs private until then: anyone with the token can claim Zondarr.
 
-Native image validation checks both services, setup through the API proxy, migrations, persistence and clean shutdown. It does not connect to your live media servers or validate PostgreSQL.
+`ORIGIN` must be the exact address in your browser. Otherwise sign-in and setup fail with a 403. Leave out any path, or the page won't load at all. To allow other devices, publish `3000:3000` and use your server's address, such as `http://192.168.1.10:3000`. Behind an HTTPS reverse proxy, use the public address.
 
 --8<-- "includes/wireguard.md"

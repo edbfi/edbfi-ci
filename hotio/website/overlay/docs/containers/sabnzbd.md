@@ -13,7 +13,7 @@ title: edbfi/sabnzbd
 
 !!! question "What is this?"
 
-    This is a fork of Hotio's [SABnzbd](https://hotio.dev/containers/sabnzbd) Docker image, that includes ffprobe, at `/app/bin/ffprobe`. Useful for scripts.
+    [Hotio's SABnzbd image](https://hotio.dev/containers/sabnzbd) with `ffmpeg` added, and `ffprobe` also at `/app/bin/ffprobe`, for post-processing scripts.
 
 <div id="tags-table">
   <table>
@@ -31,8 +31,6 @@ title: edbfi/sabnzbd
   </table>
 </div>
 
-The `release` (also `latest`), `testing` and `nightly` images are published for amd64 and arm64 after native validation and review. Testing currently contains the same 5.1.3 release; nightly is a pinned 5.2.0 development snapshot. Updates and publication are manual.
-
 ## Starting the container
 
 === "cli"
@@ -44,7 +42,7 @@ The `release` (also `latest`), `testing` and `nightly` images are published for 
         -e PUID=1000 \
         -e PGID=1000 \
         -e UMASK=002 \
-        -e WEBUI_PORTS="8080/tcp,8080/udp" \
+        -e WEBUI_PORTS="8080/tcp" \
         -e ARGS="" \
         -e TZ="Etc/UTC" \
         -v /<host_folder_config>:/config \
@@ -66,11 +64,18 @@ The `release` (also `latest`), `testing` and `nightly` images are published for 
           - PGID=1000
           - UMASK=002
           - TZ=Etc/UTC
-          - WEBUI_PORTS=8080/tcp,8080/udp
+          - WEBUI_PORTS=8080/tcp
           - ARGS
         volumes:
           - /<host_folder_config>:/config
           - /<host_folder_data>:/data
     ```
+
+## First-run setup
+
+Open port 8080 on `localhost` or the server's IP address and follow the wizard. Then, in SABnzbd's settings:
+
+- **Folders:** use `/data/incomplete` and `/data/complete`. Otherwise downloads land in `/config`.
+- **General:** set a username and password. SABnzbd starts without one, and port 8080 is open to your network.
 
 --8<-- "includes/wireguard.md"
