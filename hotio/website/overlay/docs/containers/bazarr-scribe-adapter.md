@@ -44,7 +44,7 @@ Join the same Docker network as Bazarr. Replace `media` with the name of that ne
     docker run -d --name bazarr-scribe-adapter \
         --network media --stop-timeout 2100 \
         -e PUID=1000 -e PGID=1000 -e TZ=Etc/UTC \
-        -v scribe-config:/config \
+        -v /<host_folder_config>:/config \
         -v /path/to/elevenlabs_key:/run/secrets/elevenlabs_key:ro \
         ghcr.io/edbfi/bazarr-scribe-adapter-docker:release
     ```
@@ -62,10 +62,8 @@ Join the same Docker network as Bazarr. Replace `media` with the name of that ne
           - PGID=1000
           - TZ=Etc/UTC
         volumes:
-          - scribe-config:/config
+          - /<host_folder_config>:/config
           - /path/to/elevenlabs_key:/run/secrets/elevenlabs_key:ro
-    volumes:
-      scribe-config:
     networks:
       media:
         external: true

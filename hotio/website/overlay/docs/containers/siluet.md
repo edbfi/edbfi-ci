@@ -38,13 +38,13 @@ title: edbfi/siluet
 
 !!! note "Private data"
 
-    Mount a dedicated private directory at `/config`. Set `PUID` and `PGID` to its non-root owner's user and group IDs. Keep `UMASK=077`. Siluet stores its data in `/config/data` (`SILUET_DATA_DIR=/config/data`). Stop Siluet and back up the entire directory before upgrading. A new build may refuse data from an older one.
+    Mount a dedicated private directory at `/config`. Set `PUID` and `PGID` to its non-root owner's user and group IDs. Keep `UMASK=077`. Siluet stores its data in `/config/data` (`SILUET_DATA_DIR=/config/data`). Stop Siluet and back up the entire directory before upgrading. A new build may refuse data from an older one. A restored backup can send, and charge for, a job that was still unsent.
 
 ## Starting the container
 
 Use host networking on Linux only. Open [http://127.0.0.1:3000](http://127.0.0.1:3000) on the host. Siluet listens on loopback. To change the port, set `SILUET_SERVER_PORT` and use the same port in the URL.
 
-On first start, follow the setup URL in the container logs and enter the claim token. Keep the logs private. Allow four minutes for shutdown so Siluet can finish pending submissions.
+On first start, follow the setup URL in the container logs and enter the claim token. Write down your recovery key: without it or your password, nobody can open your studio. Keep the logs private. Allow four minutes for shutdown so Siluet can finish pending submissions.
 
 === "cli"
 

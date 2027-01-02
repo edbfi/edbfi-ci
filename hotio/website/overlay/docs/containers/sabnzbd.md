@@ -13,7 +13,7 @@ title: edbfi/sabnzbd
 
 !!! question "What is this?"
 
-    This is a fork of Hotio's [SABnzbd](https://hotio.dev/containers/sabnzbd) Docker image, that includes ffprobe, at `/app/bin/ffprobe`. Useful for scripts.
+    [Hotio's SABnzbd image](https://hotio.dev/containers/sabnzbd) with `ffmpeg` added, and `ffprobe` also at `/app/bin/ffprobe`, for post-processing scripts.
 
 <div id="tags-table">
   <table>
@@ -70,5 +70,12 @@ title: edbfi/sabnzbd
           - /<host_folder_config>:/config
           - /<host_folder_data>:/data
     ```
+
+## First-run setup
+
+Open port 8080 on `localhost` or the server's IP address and follow the wizard. Then, in SABnzbd's settings:
+
+- **Folders:** use `/data/incomplete` and `/data/complete`. Otherwise downloads land in `/config`.
+- **General:** set a username and password. SABnzbd starts without one, and port 8080 is open to your network.
 
 --8<-- "includes/wireguard.md"

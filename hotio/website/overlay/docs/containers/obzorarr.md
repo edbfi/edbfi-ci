@@ -83,7 +83,7 @@ Open [http://localhost:3000](http://localhost:3000), sign in as the owner of the
 
 **Finish the setup before others can reach the port.** Until then, anyone with a Plex server of their own can sign in and take over Obzorarr.
 
-Anyone who can reach Obzorarr can also see the recaps without signing in. To limit them to server members, change both settings under **Privacy → Sharing Access** in the admin settings.
+Anyone who can reach Obzorarr can also see the recaps without signing in. To limit them to server members, change both settings under **Privacy → Sharing Access** in the admin settings. Private links that already exist keep working for anyone who has them.
 
 Then, to allow other devices, publish `3000:3000` and set `ORIGIN` to the address people open, without a path or a slash at the end, such as `http://192.168.1.10:3000`. If it doesn't match, saving fails with "origin mismatch". For reverse proxies, see the [image's README](https://github.com/edbfi/obzorarr-docker#configuration).
 
