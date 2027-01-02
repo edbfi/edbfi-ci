@@ -22,6 +22,10 @@
 - Other repos: follow their own `AGENTS.md` and `.agents/rules/*.md`, which win over this file. Clone if missing and `git fetch --prune` before relying on a clone. A clone may hold the owner's uncommitted edits: never stash, reset or commit them; work in a `git worktree` from `origin/<default>`.
 - Browser work and signed-in sites: use the `ego-browser` tool and skill.
 
+## All edbfi repos
+
+Before changing a README in any edbfi repo, read the [README guide](guides/readme.md).
+
 ## Hotio family
 
 Before working on any Hotio-based image or mirror, read and follow the [Hotio guide](hotio/README.md).
