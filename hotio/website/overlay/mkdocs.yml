@@ -108,7 +108,10 @@ nav:
     - edbfi/qflood: containers/qflood.md
     - edbfi/sabnzbd: containers/sabnzbd.md
   - edbfi:
+    - edbfi/bazarr-scribe-adapter: containers/bazarr-scribe-adapter.md
+    - edbfi/gossnab: containers/gossnab.md
     - edbfi/obzorarr: containers/obzorarr.md
     - edbfi/otpravkarr: containers/otpravkarr.md
+    - edbfi/siluet: containers/siluet.md
     - edbfi/zondarr: containers/zondarr.md
 - FAQ: faq.md

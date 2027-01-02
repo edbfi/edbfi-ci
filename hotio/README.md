@@ -6,7 +6,7 @@
 
 ## Hotio family
 
-Hotio’s CI covers caddy, qbittorrent, qflood, sabnzbd, bazarr-scribe-adapter-docker, gossnab-docker, obzorarr-docker, otpravkarr-docker, zondarr-docker, base-image and website.
+Hotio’s CI covers caddy, qbittorrent, qflood, sabnzbd, bazarr-scribe-adapter-docker, gossnab-docker, obzorarr-docker, otpravkarr-docker, siluet-docker, zondarr-docker, base-image and website.
 
 - In every clone, set `git config remote.origin.pushurl no-push-allowed` and never unset it. For authorised pushes use `git push git@github.com-edbfi:edbfi/<repo>.git <branch>`.
 - **Pushing any branch except `workflows` can publish an image.** Open PRs from `workflows`. Treat channel merges, even pin bumps, and manual builds as releases.
@@ -24,7 +24,7 @@ Set the caller repository variable `HOTIO_RELEASE_ONLY` to `true` to limit updat
 Every six hours, `watch-hotio.yml` checks for upstream and local changes, ignoring bot-only updates. Each sync builds one edbfi commit on Hotio’s head, skips identical trees and uses a lease to avoid overwriting concurrent bot updates. Changed upstream text stops the affected adaptation.
 
 - Run `uv run --locked python -m hotio.mirror watch` to list due branches. Preview one with `uv run --locked python -m hotio.mirror sync --dry-run --branches base-image:workflows`. An empty preview compares all four. Bot-only package drift can show as `would push`. For live runs, select only branches listed by `watch`.
-- Edit [the overlay](website/overlay) at the published paths. Container pages define the inventory. Keep navigation, index links and logos aligned. Tag JSON and rendered tables come from the live mirror.
+- List every edbfi `*-docker` image in [the overlay](website/overlay) with its page, navigation, index link and logo. The website sync publishes the content. Image builds update the tag JSON and tables, which the sync preserves.
 - After either shared template changes, run `uv run --locked python -m hotio.check_workflows` with authenticated `gh`. Review pin differences separately. Update copies during an authorised release.
 
 ## Adding an image
@@ -44,5 +44,5 @@ Copy both edbfi callers byte for byte. Only `uses:` differs from Hotio, targetin
 
 - Review `__command` entries before `./build.sh update`. Reject empty, `null` or `*-null` pins. Run `./build.sh amd64` and `./build.sh arm64` on suitable hosts. Test startup, `test_url` and persistence.
 - Verify write-default `GITHUB_TOKEN`, `PERSONAL_TOKEN` (`edbfi-hotio-container-sync`), `IMMORTALITY_TOKEN` and `DISCORD_WEBHOOK`.
-- For a listed image, keep `tags-table-body` in `docs/containers/<app>.md`. Omit the final `-docker` only from documentation paths. Keep it in GitHub and GHCR names.
+- Keep `tags-table-body` in `docs/containers/<app>.md`. Omit the final `-docker` only from documentation paths. Keep it in GitHub and GHCR names.
 - **Compare each channel’s tree with its recorded source commit. Justify every difference.**
