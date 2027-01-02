@@ -36,7 +36,7 @@ title: edbfi/gossnab
 
 ## Starting the container
 
-The catalogs have no authentication. These examples bind port 8318 to the host's loopback interface. If CLIProxyAPI runs in Docker, join both containers to the same user-defined network with `--network` or Compose `networks`. For separate Compose projects, declare the shared network as external. Omit the port mapping and use `gossnab` in place of `127.0.0.1` in both catalog URLs.
+The catalogs have no authentication, so these examples publish port 8318 only on the host itself. Never make it reachable from an untrusted network.
 
 === "cli"
 
@@ -68,7 +68,7 @@ The catalogs have no authentication. These examples bind port 8318 to the host's
       gossnab-config:
     ```
 
-Point CLIProxyAPI at the two catalogs in its configuration.
+Add both catalogs to CLIProxyAPI's configuration and restart it:
 
 ```yaml
 models:
@@ -76,4 +76,6 @@ models:
   codex-catalog: http://127.0.0.1:8318/codex_client_models.json
 ```
 
-Open [the status page](http://127.0.0.1:8318/status) to see what Gossnab added. See [Gossnab configuration](https://github.com/edbfi/gossnab#readme) for optional account-specific catalogs.
+If CLIProxyAPI runs in Docker too, put both containers on the same user-defined network (`--network` or Compose `networks`) and use `gossnab` instead of `127.0.0.1` in both catalog URLs.
+
+Open [the status page](http://127.0.0.1:8318/status) on the host to see what Gossnab added. To get new Codex models too, add a [management key](https://github.com/edbfi/gossnab/blob/main/docs/setup.md#management-key). The [image's README](https://github.com/edbfi/gossnab-docker#readme) has the settings for Docker.
