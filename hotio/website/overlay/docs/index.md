@@ -56,8 +56,11 @@ Revived projects, enhanced images, and original creations — all with Docker CL
 
 <div class="e74-container-pills" markdown>
 
+[Bazarr Scribe Adapter](containers/bazarr-scribe-adapter.md){ .e74-pill .e74-pill--custom }
+[Gossnab](containers/gossnab.md){ .e74-pill .e74-pill--custom }
 [Obzorarr](containers/obzorarr.md){ .e74-pill .e74-pill--custom }
 [Otpravkarr](containers/otpravkarr.md){ .e74-pill .e74-pill--custom }
+[Siluet](containers/siluet.md){ .e74-pill .e74-pill--custom }
 [Zondarr](containers/zondarr.md){ .e74-pill .e74-pill--custom }
 
 </div>

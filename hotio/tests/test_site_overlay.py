@@ -11,6 +11,7 @@ from typing import cast, override
 
 import yaml
 
+from hotio.check_workflows import REPOS
 from hotio.mirror.website import apply_overlay, container_names, container_page
 
 HOTIO = Path(__file__).resolve().parents[1]
@@ -60,6 +61,12 @@ class OverlayTests(unittest.TestCase):
         if published is None:
             published = {}
         apply_overlay(self.root, SOURCE, published.get)
+
+    def test_registered_docker_images_have_pages(self) -> None:
+        pages = container_names(SOURCE)
+        for repo in REPOS:
+            if repo.endswith("-docker"):
+                self.assertIn(repo.removesuffix("-docker"), pages)
 
     def test_inventory_and_inherited_files(self) -> None:
         self.overlay()

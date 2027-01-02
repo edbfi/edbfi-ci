@@ -21,6 +21,7 @@ REPOS = {
     "gossnab-docker": CHANNELS,
     "obzorarr-docker": (*CHANNELS, "pr"),
     "otpravkarr-docker": CHANNELS,
+    "siluet-docker": (*CHANNELS, "pr"),
     "zondarr-docker": CHANNELS,
 }
 WORKFLOWS = ".github/workflows/"
