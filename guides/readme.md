@@ -17,7 +17,7 @@ Leave out what the repo doesn't need, and name sections to suit it. Aim for 60â€
 7. **Configuration:** only what most users must set.
 8. **License:** one line, plus required third-party notices.
 
-No table of contents, emoji headings or tech stack table. Details some users still need go on one short page in `docs/`, or for Docker images on their website page. Each section there answers one question and starts with what to do. Keep warnings about safety and credentials.
+No table of contents, emoji headings or tech stack table. Details some users still need go on one short page, `docs/setup.md`, or for Docker images on their website page. Each section there answers one question and starts with what to do. Keep warnings about safety and credentials.
 
 ## Badges
 
