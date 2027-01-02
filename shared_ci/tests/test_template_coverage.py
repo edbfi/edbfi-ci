@@ -184,6 +184,7 @@ class TemplateCoverageTest(unittest.TestCase):
             "docs/SPEC.md",
             "docs/SPEC-auth.md",
             "docs/decisions.md",
+            "docs/setup.md",
         ]
         allowed += ["docs/product/legacy-spec.md", "docs/research/plex.md"]
         allowed += ["tasks/plan.md", "tasks/todo.md", ".impeccable/surfaces/home.md"]
