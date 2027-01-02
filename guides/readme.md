@@ -11,13 +11,13 @@ Leave out what the repo doesn't need, and name sections to suit it. Aim for 60â€
 1. **Header**, centred: logo (160 wide), name, one-line tagline, badges.
 2. **What it does** and for whom, in two sentences at most.
 3. **Status note**, only if it is unfinished.
-4. **Preview:** one GIF or image, without a heading or caption. More go below it in a collapsed `<details>`.
+4. **Preview:** one GIF or image, without a heading or caption. More go below it in a collapsed `<details>`, except one that shows a setup step, which goes with that step.
 5. **Quick start:** the shortest path that works.
 6. **How it works:** three sentences or one mermaid diagram, only if it helps a user.
 7. **Configuration:** only what most users must set.
 8. **License:** one line, plus required third-party notices.
 
-No table of contents, emoji headings or tech stack table. Details some users still need go on one page in `docs/`, or for Docker images on their website page. Keep warnings about safety and credentials.
+No table of contents, emoji headings or tech stack table. Details some users still need go on one short page in `docs/`, or for Docker images on their website page. Each section there answers one question and starts with what to do. Keep warnings about safety and credentials.
 
 ## Badges
 
