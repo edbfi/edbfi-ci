@@ -87,6 +87,8 @@ app.example.com {
 
 For Njalla, use `dns njalla {env.NJALLA_API_TOKEN}`. `import log_settings` logs server errors to `/config/logs/access.log`.
 
+Never share `/config`: it also holds your certificates' private keys.
+
 ## Custom build
 
 If you set the environment variable `CUSTOM_BUILD` to a file location like for example `/config/caddy_linux_amd64_custom`, an attempt is made to start Caddy with that binary. The custom build can be obtained from the Caddy [download](https://caddyserver.com/download){: target=_blank rel="noopener" } page. This is particularly useful if you need extra modules.

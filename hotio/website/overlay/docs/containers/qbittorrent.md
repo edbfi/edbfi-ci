@@ -71,9 +71,12 @@ title: edbfi/qbittorrent
           - /<host_folder_data>:/data
     ```
 
-## Using VueTorrent
+## First login
 
-Under **Tools → Options → WebUI**, tick **Use alternative WebUI** and enter `/app/vuetorrent` as the files location.
+Log in as `admin` with the temporary password from the container logs. Then, under **Tools → Options**:
+
+- **Downloads:** set the default save path to `/data`. Otherwise downloads land in `/config`.
+- **WebUI:** set your own password, or it changes at every start. For VueTorrent, tick **Use alternative WebUI** and enter `/app/vuetorrent` as the files location.
 
 ## Changing the WebUI port
 

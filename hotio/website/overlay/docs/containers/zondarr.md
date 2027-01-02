@@ -79,6 +79,6 @@ title: edbfi/zondarr
 
 Look for `/setup?token=…` in the container logs. Open that path on `http://localhost:3000`, create the administrator, then connect Plex or Jellyfin. Keep the logs private until then: anyone with the token can claim Zondarr.
 
-`ORIGIN` must be the exact address in your browser, without a path. Otherwise sign-in and setup fail with a 403. To allow other devices, publish `3000:3000` and use your server's address, such as `http://192.168.1.10:3000`. Behind an HTTPS reverse proxy, use the public address.
+`ORIGIN` must be the exact address in your browser. Otherwise sign-in and setup fail with a 403. Leave out any path, or the page won't load at all. To allow other devices, publish `3000:3000` and use your server's address, such as `http://192.168.1.10:3000`. Behind an HTTPS reverse proxy, use the public address.
 
 --8<-- "includes/wireguard.md"

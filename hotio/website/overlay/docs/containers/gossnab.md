@@ -45,7 +45,7 @@ The catalogs have no authentication, so these examples publish port 8318 only on
         --stop-timeout 20 \
         -e PUID=1000 -e PGID=1000 -e TZ=Etc/UTC \
         -p 127.0.0.1:8318:8318 \
-        -v gossnab-config:/config \
+        -v /<host_folder_config>:/config \
         ghcr.io/edbfi/gossnab-docker:release
     ```
 
@@ -63,9 +63,7 @@ The catalogs have no authentication, so these examples publish port 8318 only on
         ports:
           - "127.0.0.1:8318:8318"
         volumes:
-          - gossnab-config:/config
-    volumes:
-      gossnab-config:
+          - /<host_folder_config>:/config
     ```
 
 Add both catalogs to CLIProxyAPI's configuration and restart it:

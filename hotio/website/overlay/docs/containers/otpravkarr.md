@@ -41,7 +41,7 @@ title: edbfi/otpravkarr
 
 ## Starting the container
 
-First create the secret, once. This command never overwrites an existing file:
+First create the secret, once, and keep the file out of version control. This command never overwrites an existing file:
 
 ```shell
 (umask 077; set -C; echo "OTPRAVKARR_SECRET=$(openssl rand -base64 48)" > otpravkarr.env)
@@ -86,7 +86,7 @@ First create the secret, once. This command never overwrites an existing file:
 
 ## First-run setup
 
-1. Open [http://localhost:3000](http://localhost:3000). The first visit writes a setup token to the container logs.
+1. Open [http://localhost:3000](http://localhost:3000). The first visit writes a setup token to the container logs. Keep them private until setup is done.
 2. Enter the token within 15 minutes. If it expires, restart the container, open the page again and use the newest token.
 3. Create the admin account, then connect Plex and Dispatcharr.
 

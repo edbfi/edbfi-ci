@@ -71,4 +71,6 @@ Join the same Docker network as Bazarr. Replace `media` with the name of that ne
         external: true
     ```
 
-In Bazarr, set the WhisperAI URL to `http://bazarr-scribe-adapter:9000`, enable **Pass video name** and turn off fallback. Transcription uses ElevenLabs credits. See [setup and operation](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md) for permits, [automation](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md#automation) and spending limits.
+In Bazarr, set the WhisperAI URL to `http://bazarr-scribe-adapter:9000`, enable **Pass video name** and turn off fallback.
+
+Nothing is transcribed until you [permit a file](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md#permits) or set up [automation](https://github.com/edbfi/bazarr-scribe-adapter/blob/main/docs/setup.md#automation) with a budget. Transcription uses ElevenLabs credits, and the audio leaves your server.
