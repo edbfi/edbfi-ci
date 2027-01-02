@@ -21,13 +21,13 @@ No table of contents, emoji headings or tech stack table. Details some users sti
 
 ## Badges
 
-One centred paragraph, `style=flat`, brand colours, each badge linked. Two lines, split by `<br>`:
+One centred paragraph, `style=flat`, each badge linked. Two lines, split by `<br>`:
 
-- CI, then at most four technologies: runtime, language, framework. For Docker images: CI, Docker, then the app.
+- CI, then at most four technologies in brand colours: runtime, language, framework. For Docker images: CI, Docker, then the app.
 - License, then the release if there is a current one, both blue. Never set a colour on CI.
 
 ## Previews
 
-- Show real behaviour with made-up data, from a throwaway local instance. A terminal window works for command-line tools.
+- Show real behaviour with made-up or anonymised data, from a throwaway local instance. A terminal window works for command-line tools.
 - No personal data: names, hosts, addresses, paths, tokens or library contents. Look at the finished file, and at frames across a GIF.
 - Keep files in the repo, each under 500 KB, with alt text.
