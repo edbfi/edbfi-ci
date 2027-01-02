@@ -31,8 +31,6 @@ title: edbfi/sabnzbd
   </table>
 </div>
 
-The `release` (also `latest`), `testing` and `nightly` images are published for amd64 and arm64 after native validation and review. Testing currently contains the same 5.1.3 release; nightly is a pinned 5.2.0 development snapshot. Updates and publication are manual.
-
 ## Starting the container
 
 === "cli"
@@ -44,7 +42,7 @@ The `release` (also `latest`), `testing` and `nightly` images are published for 
         -e PUID=1000 \
         -e PGID=1000 \
         -e UMASK=002 \
-        -e WEBUI_PORTS="8080/tcp,8080/udp" \
+        -e WEBUI_PORTS="8080/tcp" \
         -e ARGS="" \
         -e TZ="Etc/UTC" \
         -v /<host_folder_config>:/config \
@@ -66,7 +64,7 @@ The `release` (also `latest`), `testing` and `nightly` images are published for 
           - PGID=1000
           - UMASK=002
           - TZ=Etc/UTC
-          - WEBUI_PORTS=8080/tcp,8080/udp
+          - WEBUI_PORTS=8080/tcp
           - ARGS
         volumes:
           - /<host_folder_config>:/config

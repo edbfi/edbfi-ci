@@ -13,11 +13,7 @@ title: edbfi/qbittorrent
 
 !!! question "What is this?"
 
-    This is a fork of Hotio's [qBittorrent](https://hotio.dev/containers/qbittorrent) Docker image, that uses [libtorrent v2.x](https://github.com/userdocs/qbittorrent-nox-static/releases) by default.
-
-    Hotio [recently](https://github.com/hotio/qbittorrent/commit/e8dada05befebf51d73669a05b09ef046c6f69e6) added the option to define by ENV if you want to use libtorrent v1 or v2. This one uses `v2` by default.
-
-    This also still includes VueTorrent in the image, as hotio also removed support for themes.
+    [Hotio's qBittorrent image](https://hotio.dev/containers/qbittorrent) with the [VueTorrent](https://github.com/VueTorrent/VueTorrent) web interface included, and libtorrent 2.0 instead of 2.1. Set `LIBTORRENT=v1` to use libtorrent 1.2.
 
 <div id="tags-table">
   <table>
@@ -47,7 +43,7 @@ title: edbfi/qbittorrent
         -e PGID=1000 \
         -e UMASK=002 \
         -e TZ="Etc/UTC" \
-        -e WEBUI_PORTS="8080/tcp,8080/udp" \
+        -e WEBUI_PORTS="8080/tcp" \
         -e LIBTORRENT="v2" \
         -v /<host_folder_config>:/config \
         -v /<host_folder_data>:/data \
@@ -68,15 +64,19 @@ title: edbfi/qbittorrent
           - PGID=1000
           - UMASK=002
           - TZ=Etc/UTC
-          - WEBUI_PORTS=8080/tcp,8080/udp
+          - WEBUI_PORTS=8080/tcp
           - LIBTORRENT=v2
         volumes:
           - /<host_folder_config>:/config
           - /<host_folder_data>:/data
     ```
 
-## Alternative Web UI
+## Using VueTorrent
 
-This image comes bundled with the alternative Web UI [VueTorrent](https://github.com/VueTorrent/VueTorrent) (`/app/vuetorrent`). Nightwalker is removed, as it is no longer maintained.
+Under **Tools → Options → WebUI**, tick **Use alternative WebUI** and enter `/app/vuetorrent` as the files location.
+
+## Changing the WebUI port
+
+Use the same port inside and outside the container. For port 9090, set `WEBUI_PORTS=9090/tcp` and publish `9090:9090`. If you only change the host port, qBittorrent answers `401 Unauthorized`.
 
 --8<-- "includes/wireguard.md"

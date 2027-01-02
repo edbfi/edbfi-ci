@@ -13,11 +13,11 @@ title: edbfi/qflood
 
 !!! question "What is this?"
 
-    This is a fork of Hotio's [rflood](https://hotio.dev/containers/rflood) Docker image, that uses qBittorrent instead of rtorrent. The qflood image provides a release build and a pinned nightly snapshot. The included [qBittorrent](https://github.com/userdocs/qbittorrent-nox-static) uses libtorrent v2.x.
+    [Hotio's rflood image](https://hotio.dev/containers/rflood) with qBittorrent in place of rTorrent, keeping [Flood](https://github.com/jesec/flood) as the web interface. It uses libtorrent 2.0. Set `LIBTORRENT=v1` to use libtorrent 1.2.
 
-???+ info "What is nightly?"
+!!! note "Branches and Tags"
 
-    Nightly uses a pinned snapshot from the [Flood rolling build](https://github.com/jesec/flood/actions/workflows/publish-rolling.yml). Updates are reviewed and tested on both architectures before manual publication.
+    Use `:release` for stable releases or `:nightly` for Flood's latest [rolling build](https://github.com/jesec/flood/actions/workflows/publish-rolling.yml).
 
 <div id="tags-table">
   <table>
@@ -51,7 +51,6 @@ title: edbfi/qflood
         -e TZ="Etc/UTC" \
         -e LIBTORRENT="v2" \
         -e FLOOD_AUTH="true" \
-        -e ARGS="" \
         -e FLOOD_ARGS="" \
         -v /<host_folder_config>:/config \
         -v /<host_folder_data>:/data \
@@ -75,7 +74,6 @@ title: edbfi/qflood
           - TZ=Etc/UTC
           - LIBTORRENT=v2
           - FLOOD_AUTH=true
-          - ARGS
           - FLOOD_ARGS
         volumes:
           - /<host_folder_config>:/config
@@ -84,12 +82,12 @@ title: edbfi/qflood
 
 ## Connecting Flood to qBittorrent
 
-With `FLOOD_AUTH=true`, create a Flood account and configure its qBittorrent connection at `http://127.0.0.1:8080` using the qBittorrent Web UI credentials. qBittorrent prints its temporary initial password in the container logs; set a persistent password in its preferences.
+Open Flood and create an account right away, because the first visitor can claim it. Choose **qBittorrent** as the client, with the URL `http://127.0.0.1:8080` and your qBittorrent login. The container logs show qBittorrent's temporary password. Set your own in its preferences, or it changes at every start.
 
-The optional `FLOOD_AUTH=false` mode expects qBittorrent to allow localhost access. This is an explicit configuration choice; the image does not change qBittorrent authentication settings automatically.
+Without `FLOOD_AUTH=true`, Flood has no login, and anyone who can reach port 3000 has full control. That mode also needs qBittorrent to skip authentication for localhost.
 
 ## Changing the WebUI port
 
-Under certain circumstances it's required to run the WebUI on a different internal port, you can do that by modifying the environment variable `WEBUI_PORTS` accordingly. Use `8080/tcp,3000/tcp` by default: the first port is qBittorrent and the second is Flood. Update the published Docker ports to match any changes.
+`WEBUI_PORTS` is `8080/tcp,3000/tcp` by default: first qBittorrent, then Flood. Use the same port inside and outside the container. For qBittorrent on port 9090, set `WEBUI_PORTS=9090/tcp,3000/tcp`, publish `9090:9090` and use the new port in Flood's connection too. If you only change the host port, qBittorrent answers `401 Unauthorized`.
 
 --8<-- "includes/wireguard.md"
