@@ -36,7 +36,7 @@ title: edbfi/gossnab
 
 ## Starting the container
 
-The catalogs have no authentication. These examples bind port 8318 to the host's loopback interface. For CLIProxyAPI on the same Docker network, omit the port mapping and replace `127.0.0.1` with `gossnab`.
+The catalogs have no authentication. These examples bind port 8318 to the host's loopback interface. If CLIProxyAPI runs in Docker, join both containers to the same user-defined network with `--network` or Compose `networks`. For separate Compose projects, declare the shared network as external. Omit the port mapping and use `gossnab` in place of `127.0.0.1` in both catalog URLs.
 
 === "cli"
 

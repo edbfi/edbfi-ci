@@ -17,7 +17,9 @@ title: edbfi/siluet
 
 !!! note "Branches and Tags"
 
-    Use `:nightly` for builds from `main`. The `:release` and `:latest` tags are reserved for stable releases. The `pr` branch builds previews of open Siluet pull requests as `:pr-N`, where N is the pull request number. Use a separate data directory for previews.
+    Use `:nightly` for builds from `main`. The `:release` and `:latest` tags are reserved for stable releases.
+
+    Preview tags use `:pr-N`, where N is the pull request number. Only open pull requests from owners, members or collaborators targeting `main` from a branch in `edbfi/siluet` qualify. Forks, bots and Dependabot or Renovate branches are excluded. Use a separate data directory for previews.
 
 <div id="tags-table">
   <table>
