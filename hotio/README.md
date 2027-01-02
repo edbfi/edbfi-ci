@@ -17,6 +17,8 @@ In `edbfi-ci`, `sync-hotio.yml` mirrors [hotio/base](https://github.com/hotio/ba
 
 On its hourly schedule, `call-update.yml` checks app versions, [base tags](https://web.edb.fi/containers/base-image-tags.json) and packages. A bot push triggers `call-build.yml`, which builds both architectures, runs enabled smoke tests and publishes channel tags to GHCR.
 
+For edbfi apps, `release` follows the latest GitHub Release that isn’t a prerelease. Its tag must be a plain `X.Y.Z`, and a tag without a Release publishes nothing. Publish only an owner-approved, tested commit from `main`, and never move a published tag.
+
 Set the caller repository variable `HOTIO_RELEASE_ONLY` to `true` to limit update discovery to the existing `release` branch. Unset, empty or `false` keeps all branches except `workflows`. Builds are unchanged.
 
 ## Mirror maintenance
