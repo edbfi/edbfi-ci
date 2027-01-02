@@ -80,3 +80,18 @@ On first start, follow the setup URL in the container logs and enter the claim t
         volumes:
           - /srv/siluet:/config
     ```
+
+??? question "Lost your authenticator and its backup codes?"
+
+    This turns off two-step sign-in. It asks for your password or recovery key. Use the same user, folder and image as in the command that starts Siluet:
+
+    ```shell
+    docker stop siluet
+    docker run --rm -it --network none \
+        --user 1000:1000 \
+        -v /srv/siluet:/config \
+        --entrypoint bun -w /app \
+        ghcr.io/edbfi/siluet-docker:nightly scripts/owner-recover.ts
+    ```
+
+    Then start Siluet again.
