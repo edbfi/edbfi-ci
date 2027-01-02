@@ -4,7 +4,7 @@
 
 ## Rules
 
-- Docs hold only what the code can't say: the policy in the README, the GitHub-side setup in [SETUP.md](SETUP.md), and short comments next to the code they explain. Most changes need no doc change. When a fact changes, search for every other statement of it and fix or delete it; never append history.
+- Docs hold only what the code can't say: the policy in the README, the GitHub-side setup in [SETUP.md](SETUP.md), conventions for all repos in [guides/](guides), and short comments next to the code they explain. Most changes need no doc change. When a fact changes, search for every other statement of it and fix or delete it; never append history.
 - No reports in the repo: evidence, deviations and "Owner actions" go in the PR body.
 - Never write secret values. Don't change GitHub settings, secrets or other repos, publish anything or contact upstream projects, unless the task says so.
 - Conventional Commits with a DCO sign-off (`git commit -s`), on a branch, through a PR. New source files carry the `AGPL-3.0-or-later` SPDX line.
@@ -24,7 +24,7 @@
 
 ## All edbfi repos
 
-Before changing a README in any edbfi repo, read the [README guide](guides/readme.md).
+Before changing a README in any edbfi repo, read and follow the [README guide](guides/readme.md).
 
 ## Hotio family
 

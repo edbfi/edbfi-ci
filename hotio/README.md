@@ -34,7 +34,7 @@ Pick the closest match, such as [Obzorarr](https://github.com/edbfi/obzorarr-doc
 - `meta.json` — set the source and smoke tests. Track a stable GitHub Release on `release` (default, `latest: true`) and the app’s `main` SHA on `nightly` (`latest: false`).
 - `linux-amd64.Dockerfile` and `linux-arm64.Dockerfile` — adapt the build. Keep the pinned base, `IMAGE_STATS` and inherited `/init`.
 - `root/etc/s6-overlay/` — adapt `init-setup-app/run` and `service-<app>/run`. Match dependency and bundle names. Run as `hotio` and persist state in `/config`.
-- `README.md` — document ports, mounts and settings.
+- `README.md` — follow the [README guide](../guides/readme.md). Cover the required ports, mounts and settings.
 
 Copy both edbfi callers byte for byte. Only `uses:` differs from Hotio, targeting `edbfi/base-image/.github/workflows/{build,update}-on-call.yml@workflows`. Keep `build.sh` and the licence unchanged. Leave `packages.txt` to automation.
 
